@@ -1,0 +1,23 @@
+iAlgae Misura casa
+Copyright © 2026 iAlgae (www.ialgae.com). Tutti i diritti riservati.
+
+Questo software, il suo codice sorgente e oggetto, la grafica, le icone, i testi,
+la documentazione e i marchi "iAlgae" e "iAlgae Misura casa" sono di proprietà esclusiva
+di iAlgae e sono protetti dalla legge italiana sul diritto d'autore
+(Legge 22 aprile 1941, n. 633) e dalle convenzioni internazionali.
+
+Senza autorizzazione scritta di iAlgae è vietato, in tutto o in parte:
+copiare, modificare, tradurre, decompilare o disassemblare il software;
+distribuirlo, venderlo, noleggiarlo, concederlo in sublicenza o pubblicarlo;
+usarne il codice o la grafica in altri prodotti;
+togliere o alterare questo avviso di copyright.
+Restano salvi i soli casi in cui la legge lo consente in modo inderogabile.
+
+I componenti di terze parti inclusi restano soggetti alle loro licenze originali.
+
+L'uso del programma da parte degli utenti è regolato dal contratto di licenza
+per l'utente finale pubblicato su www.ialgae.com.
+
+Contatti: info@ialgae.com
+
+Il carattere Manrope (cartella Casa/Font) è distribuito con la SIL Open Font License 1.1 (Casa/Font/OFL.txt).
