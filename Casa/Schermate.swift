@@ -1,75 +1,80 @@
 import SwiftUI
 import RoomPlan
 
-// MARK: - Prima schermata: le tue stanze
+// MARK: - Dove si va dalla pagina di benvenuto
+
+enum ModoMisura: String, Hashable {
+    case giro, aMano
+}
+
+enum Destinazione: Hashable {
+    case ambienti(ModoMisura)
+    case elenco
+    case stanza(UUID)
+}
+
+// MARK: - Pagina di benvenuto
 
 struct Home: View {
     @EnvironmentObject private var archivio: Archivio
-    @State private var percorso: [UUID] = []
-    @State private var modo: Modo = RoomCaptureSession.isSupported ? .giro : .aMano
+    @State private var percorso: [Destinazione] = []
     @State private var scansione = false
     @State private var aMano = false
     @State private var metro = false
     @State private var senzaLidar = false
-    @State private var chiediNome = false
-    @State private var nomeAltro = ""
     @State private var avviso: String?
     @State private var nomeScelto = "Stanza"
     @State private var iconaScelta: String?
 
-    private enum Modo: String, CaseIterable, Identifiable {
-        case giro = "Giro con il telefono"
-        case aMano = "Scrivo le misure"
-        var id: String { rawValue }
-    }
-
-    private let colonne = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
     var body: some View {
         NavigationStack(path: $percorso) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    intestazione
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        Image("Logo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 300)
+                        Text("Misura casa")
+                            .font(Stile.carattere(21, .medio))
+                            .foregroundColor(Stile.grigioTesto)
+                            .padding(.top, -14)
+                    }
+                    .padding(.top, 24)
                     Text(saluto)
+                        .font(Stile.carattere(22, .forte))
+                        .foregroundColor(Stile.navy)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 26)
+                    Text("Casa, capannone o magazzino: misuri con il telefono e hai il disegno con tutte le quote.")
                         .font(Stile.carattere(15))
                         .foregroundColor(Stile.grigioTesto)
-                        .padding(.top, 20)
-                    Text("Cosa misuriamo oggi?")
-                        .font(Stile.carattere(30, .forte))
-                        .foregroundColor(Stile.navy)
-                        .padding(.top, 2)
-                        .padding(.bottom, 16)
-                    Picker("Come misuri", selection: $modo) {
-                        ForEach(Modo.allCases) { m in
-                            Text(m.rawValue).tag(m)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.bottom, 14)
-                    ambienti
-                    if archivio.stanze.isEmpty {
-                        comeSiFa
-                    } else {
-                        elenco
-                    }
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 6)
+                        .padding(.bottom, 26)
+                    sezioni
                     Text("Le misure sono un rilievo veloce: per un progetto le controlla il tecnico.")
                         .font(Stile.carattere(12))
                         .foregroundColor(Stile.grigioTesto)
-                        .padding(.top, 16)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 14)
                 }
                 .padding(.horizontal, 22)
-                .padding(.bottom, 24)
+                .padding(.bottom, 30)
             }
-            .background(Color.white)
+            .background(sfondo)
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: UUID.self) { id in
-                DettaglioView(id: id)
-            }
-        }
-        .onChange(of: modo) { _, nuovo in
-            if nuovo == .giro && !RoomCaptureSession.isSupported {
-                modo = .aMano
-                senzaLidar = true
+            .navigationDestination(for: Destinazione.self) { d in
+                switch d {
+                case .ambienti(let modo):
+                    AmbientiView(modo: modo) { nome, icona in avvia(nome, icona, modo) }
+                case .elenco:
+                    ElencoView()
+                case .stanza(let id):
+                    DettaglioView(id: id)
+                }
             }
         }
         .fullScreenCover(isPresented: $scansione) {
@@ -88,20 +93,11 @@ struct Home: View {
             MetroView(titolo: "Metro",
                       spiegazione: "Punta il cerchio su un punto e tocca Segna. Poi sul secondo punto.")
         }
-        .alert("Altro ambiente", isPresented: $chiediNome) {
-            TextField("Box, cantina, soffitta…", text: $nomeAltro)
-            Button("Continua") {
-                let n = nomeAltro.trimmingCharacters(in: .whitespaces)
-                if !n.isEmpty { avvia(n, Ambiente.altro.icona) }
-            }
-            Button("Annulla", role: .cancel) {}
-        } message: {
-            Text("Scrivi il nome: diventa il nome nel disegno.")
-        }
         .alert("Serve un iPhone con LiDAR", isPresented: $senzaLidar) {
+            Button("Scrivi le misure") { percorso.append(.ambienti(.aMano)) }
             Button("Va bene", role: .cancel) {}
         } message: {
-            Text("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono scrivi le misure prese con il metro dell'app o con un metro laser.")
+            Text("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono puoi scrivere le misure prese con il metro dell'app o con un metro laser.")
         }
         .alert("Attenzione", isPresented: Binding(get: { avviso != nil }, set: { if !$0 { avviso = nil } })) {
             Button("OK", role: .cancel) {}
@@ -110,130 +106,67 @@ struct Home: View {
         }
     }
 
+    /// Bianco, con una luce leggera in basso (blu e turchese di iAlgae).
+    private var sfondo: some View {
+        LinearGradient(colors: [Color.white, Color.white,
+                                Stile.blu.opacity(0.06),
+                                Color(esadecimale: 0x50B3D1).opacity(0.10)],
+                       startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+
     private var saluto: String {
         let ora = Calendar.current.component(.hour, from: Date())
         switch ora {
-        case 5..<13: return "Buongiorno 👋"
-        case 13..<18: return "Buon pomeriggio 👋"
-        default: return "Buonasera 👋"
+        case 5..<13: return "Buongiorno, benvenuto 👋"
+        case 13..<18: return "Buon pomeriggio, benvenuto 👋"
+        default: return "Buonasera, benvenuto 👋"
         }
     }
 
-    private var intestazione: some View {
-        HStack(spacing: 6) {
-            Image("Logo")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 32)
-            Text("Misura casa")
-                .font(Stile.carattere(15, .medio))
-                .foregroundColor(Stile.grigioTesto)
-            Spacer()
-            BottoneTondo(simbolo: "ruler") { metro = true }
+    private var testoDisegni: String {
+        switch archivio.stanze.count {
+        case 0: return "Qui trovi quello che misuri"
+        case 1: return "1 ambiente · DXF, Excel e 3D"
+        default: return "\(archivio.stanze.count) ambienti · DXF, Excel e 3D"
         }
-        .padding(.top, 6)
     }
 
-    /// Le tessere degli ambienti: tocchi e parte subito la misura.
-    private var ambienti: some View {
+    private var sezioni: some View {
         VStack(spacing: 10) {
-            LazyVGrid(columns: colonne, spacing: 10) {
-                ForEach(Ambiente.tutti.filter { $0.id != Ambiente.altro.id }) { a in
-                    Button { avvia(a.nome, a.icona) } label: {
-                        tessera(icona: a.icona, nome: a.nome, nota: nil)
-                    }
-                    .buttonStyle(.plain)
+            Button {
+                if RoomCaptureSession.isSupported {
+                    percorso.append(.ambienti(.giro))
+                } else {
+                    senzaLidar = true
                 }
+            } label: {
+                RigaSezione(icona: "viewfinder", titolo: "Misura con il telefono",
+                            testo: "Fai il giro: pareti, porte e finestre", principale: true)
             }
             Button {
-                nomeAltro = ""
-                chiediNome = true
+                percorso.append(.ambienti(.aMano))
             } label: {
-                tessera(icona: Ambiente.altro.icona, nome: Ambiente.altro.nome, nota: "box, cantina, soffitta…")
+                RigaSezione(icona: "square.and.pencil", titolo: "Scrivi le misure",
+                            testo: "Hai già il metro laser? Inserisci i numeri", principale: false)
             }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func tessera(icona: String, nome: String, nota: String?) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icona)
-                .font(.system(size: 19))
-                .foregroundColor(nota == nil ? Stile.navy : Stile.blu)
-                .frame(width: 24)
-            Text(nome)
-                .font(Stile.carattere(15, .medio))
-                .foregroundColor(Stile.navy)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 4)
-            if let nota = nota {
-                Text(nota)
-                    .font(Stile.carattere(13))
-                    .foregroundColor(Stile.blu)
-                    .lineLimit(1)
+            Button {
+                metro = true
+            } label: {
+                RigaSezione(icona: "ruler", titolo: "Metro",
+                            testo: "Una porta, un muro, una spalletta", principale: false)
+            }
+            Button {
+                percorso.append(.elenco)
+            } label: {
+                RigaSezione(icona: "square.split.2x2", titolo: "I miei disegni",
+                            testo: testoDisegni, principale: false)
             }
         }
-        .padding(.horizontal, 14)
-        .frame(height: 52)
-        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Stile.bordo, lineWidth: 1))
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
     }
 
-    private var comeSiFa: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "lightbulb")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundColor(Stile.blu)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Color.white))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Come si fa")
-                    .font(Stile.carattere(14, .medio))
-                    .foregroundColor(Stile.navy)
-                Text(modo == .giro
-                     ? "Scegli l'ambiente e cammina piano lungo le pareti. Alla fine hai il disegno con tutte le quote, pronto per AutoCAD."
-                     : "Scegli l'ambiente e scrivi larghezza, lunghezza e altezza. Alla fine hai il disegno con le quote, pronto per AutoCAD.")
-                    .font(Stile.carattere(13))
-                    .foregroundColor(Stile.grigioTesto)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
-        .padding(.top, 22)
-    }
-
-    private var elenco: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("I tuoi ambienti")
-                Spacer()
-                Text("\(archivio.stanze.count)").foregroundColor(Stile.blu)
-            }
-            .font(Stile.carattere(13, .medio))
-            .foregroundColor(Stile.grigioTesto)
-            ForEach(archivio.stanze) { s in
-                NavigationLink(value: s.id) {
-                    SchedaStanza(stanza: s)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        archivio.elimina(s.id)
-                    } label: {
-                        Label("Elimina", systemImage: "trash")
-                    }
-                }
-            }
-        }
-        .padding(.top, 22)
-    }
-
-    private func avvia(_ nome: String, _ icona: String) {
+    private func avvia(_ nome: String, _ icona: String, _ modo: ModoMisura) {
         nomeScelto = archivio.nomeLibero(nome)
         iconaScelta = icona
         if modo == .giro && RoomCaptureSession.isSupported {
@@ -262,8 +195,196 @@ struct Home: View {
 
     private func apri(_ id: UUID) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            percorso.append(id)
+            percorso.append(.stanza(id))
         }
+    }
+}
+
+/// Una riga della pagina di benvenuto: icona tonda, titolo, spiegazione, freccia.
+struct RigaSezione: View {
+    let icona: String
+    let titolo: String
+    let testo: String
+    let principale: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icona)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundColor(principale ? .white : Stile.blu)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(principale ? Color.white.opacity(0.18) : Color(esadecimale: 0xF2F6FE)))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titolo)
+                    .font(Stile.carattere(16, .medio))
+                    .foregroundColor(principale ? .white : Stile.navy)
+                Text(testo)
+                    .font(Stile.carattere(13))
+                    .foregroundColor(principale ? Color.white.opacity(0.88) : Stile.grigioTesto)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(principale ? .white : Stile.grigioTesto)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .background(RoundedRectangle(cornerRadius: 20).fill(principale ? Stile.blu : Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(principale ? Stile.blu : Stile.bordo, lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Sezione: Cosa misuriamo oggi?
+
+struct AmbientiView: View {
+    let modo: ModoMisura
+    let avvia: (String, String) -> Void
+
+    @State private var chiediNome = false
+    @State private var nomeAltro = ""
+    private var colonne: [GridItem] { [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)] }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Cosa misuriamo oggi?")
+                    .font(Stile.carattere(30, .forte))
+                    .foregroundColor(Stile.navy)
+                    .padding(.top, 12)
+                Text(modo == .giro ? "Tocca l'ambiente: parte subito il giro." : "Tocca l'ambiente e scrivi le misure.")
+                    .font(Stile.carattere(15))
+                    .foregroundColor(Stile.grigioTesto)
+                    .padding(.top, 6)
+                    .padding(.bottom, 18)
+                LazyVGrid(columns: colonne, spacing: 10) {
+                    ForEach(Ambiente.tutti.filter { $0.id != Ambiente.altro.id }) { a in
+                        Button { avvia(a.nome, a.icona) } label: {
+                            TesseraAmbiente(icona: a.icona, nome: a.nome, nota: nil)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Button {
+                    nomeAltro = ""
+                    chiediNome = true
+                } label: {
+                    TesseraAmbiente(icona: Ambiente.altro.icona, nome: Ambiente.altro.nome, nota: "box, cantina, soffitta…")
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Come si fa")
+                        .font(Stile.carattere(14, .medio))
+                        .foregroundColor(Stile.navy)
+                    Text(modo == .giro
+                         ? "Cammina piano lungo le pareti e inquadra anche porte e finestre. Alla fine tocca Fine. Capannoni grandi: fai tutto il perimetro."
+                         : "Scrivi larghezza, lunghezza e altezza prese con il metro dell'app o con un metro laser. Lo spessore dei muri lo aggiungi dopo.")
+                        .font(Stile.carattere(13))
+                        .foregroundColor(Stile.grigioTesto)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
+                .padding(.top, 22)
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+        .navigationTitle(modo == .giro ? "Misura con il telefono" : "Scrivi le misure")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Altro ambiente", isPresented: $chiediNome) {
+            TextField("Box, cantina, soffitta…", text: $nomeAltro)
+            Button("Continua") {
+                let n = nomeAltro.trimmingCharacters(in: .whitespaces)
+                if !n.isEmpty { avvia(n, Ambiente.altro.icona) }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Scrivi il nome: diventa il nome nel disegno.")
+        }
+    }
+}
+
+struct TesseraAmbiente: View {
+    let icona: String
+    let nome: String
+    let nota: String?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icona)
+                .font(.system(size: 19))
+                .foregroundColor(nota == nil ? Stile.navy : Stile.blu)
+                .frame(width: 24)
+            Text(nome)
+                .font(Stile.carattere(15, .medio))
+                .foregroundColor(Stile.navy)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            if let nota = nota {
+                Text(nota)
+                    .font(Stile.carattere(13))
+                    .foregroundColor(Stile.blu)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 52)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Stile.bordo, lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Sezione: I miei disegni
+
+struct ElencoView: View {
+    @EnvironmentObject private var archivio: Archivio
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if archivio.stanze.isEmpty {
+                    Text("Qui trovi gli ambienti che misuri, con il disegno quotato da mandare in DXF, Excel e 3D.")
+                        .font(Stile.carattere(14))
+                        .foregroundColor(Stile.grigioTesto)
+                        .lineSpacing(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
+                } else {
+                    ForEach(archivio.stanze) { s in
+                        NavigationLink(value: Destinazione.stanza(s.id)) {
+                            SchedaStanza(stanza: s)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                archivio.elimina(s.id)
+                            } label: {
+                                Label("Elimina", systemImage: "trash")
+                            }
+                        }
+                    }
+                    Text("Tieni premuto un ambiente per eliminarlo.")
+                        .font(Stile.carattere(12))
+                        .foregroundColor(Stile.grigioTesto)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+        .navigationTitle("I miei disegni")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

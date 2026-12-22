@@ -7,7 +7,8 @@ e alla fine hai il disegno con tutte le quote, pronto per AutoCAD.
 - **Pianta raddrizzata** con le quote di ogni parete, superficie in m², altezza media
 - **Spessore del muro** sulla spalletta della porta: con il metro della fotocamera (due punti) oppure scritto a mano
 - **Metro** con la fotocamera per qualsiasi misura (con il LiDAR è molto più preciso)
-- **Home accogliente**: "Cosa misuriamo oggi?" con le tessere degli ambienti (camera, soggiorno, cucina, bagno, capannone, magazzino, oppure "Altro ambiente" con il nome che vuoi: box, cantina, soffitta...). Tocchi e parte subito la misura. In alto scegli "Giro con il telefono" o "Scrivo le misure"
+- **Pagina di benvenuto** con il logo iAlgae grande, il saluto e 4 sezioni: Misura con il telefono, Scrivi le misure, Metro, I miei disegni
+- **Cosa misuriamo oggi?**: tessere degli ambienti (camera, soggiorno, cucina, bagno, capannone, magazzino, oppure "Altro ambiente" con il nome che vuoi: box, cantina, soffitta...). Tocchi e parte subito la misura
 - **Stanza a mano** per i telefoni senza LiDAR: larghezza, lunghezza, altezza
 - **Esporta**: DXF per AutoCAD (layer MURI, PORTE, FINESTRE, QUOTE, TESTI, misure in metri),
   CSV per Excel (separatore ;), modello 3D USDZ della stanza
