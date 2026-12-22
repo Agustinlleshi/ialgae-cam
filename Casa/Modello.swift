@@ -70,6 +70,8 @@ struct Stanza: Codable, Identifiable, Hashable {
     var muri: [Muro]
     var aperture: [Apertura]
     var haModello3D = false
+    /// Icona dell'ambiente (simbolo di sistema), scelta in "Cosa misuri?".
+    var icona: String?
 
     var altezza: Double {
         guard !muri.isEmpty else { return 0 }
@@ -96,6 +98,24 @@ struct Stanza: Codable, Identifiable, Hashable {
         if !cose.isEmpty { parti.append(cose.joined(separator: ", ")) }
         return parti.joined(separator: " · ")
     }
+}
+
+/// I tipi di ambiente tra cui scegliere prima di misurare.
+struct Ambiente: Identifiable, Hashable {
+    let id: String
+    let nome: String
+    let icona: String
+
+    static let altro = Ambiente(id: "altro", nome: "Altro ambiente", icona: "plus.square.dashed")
+    static let tutti: [Ambiente] = [
+        Ambiente(id: "camera", nome: "Camera", icona: "bed.double"),
+        Ambiente(id: "soggiorno", nome: "Soggiorno", icona: "sofa"),
+        Ambiente(id: "cucina", nome: "Cucina", icona: "fork.knife"),
+        Ambiente(id: "bagno", nome: "Bagno", icona: "shower"),
+        Ambiente(id: "capannone", nome: "Capannone", icona: "building.2"),
+        Ambiente(id: "magazzino", nome: "Magazzino", icona: "shippingbox"),
+        Ambiente.altro
+    ]
 }
 
 enum Formato {
@@ -144,6 +164,15 @@ final class Archivio: ObservableObject {
     }
 
     func stanza(_ id: UUID) -> Stanza? { stanze.first { $0.id == id } }
+
+    /// "Camera", e se c'è già "Camera 2", "Camera 3"...
+    func nomeLibero(_ base: String) -> String {
+        let usati = Set(stanze.map(\.nome))
+        if !usati.contains(base) { return base }
+        var n = 2
+        while usati.contains("\(base) \(n)") { n += 1 }
+        return "\(base) \(n)"
+    }
 
     func aggiungi(_ s: Stanza) {
         stanze.insert(s, at: 0)

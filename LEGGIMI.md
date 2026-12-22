@@ -7,6 +7,7 @@ e alla fine hai il disegno con tutte le quote, pronto per AutoCAD.
 - **Pianta raddrizzata** con le quote di ogni parete, superficie in m², altezza media
 - **Spessore del muro** sulla spalletta della porta: con il metro della fotocamera (due punti) oppure scritto a mano
 - **Metro** con la fotocamera per qualsiasi misura (con il LiDAR è molto più preciso)
+- **Cosa misuri?** prima di ogni misura: camera, soggiorno, cucina, bagno, capannone, magazzino, oppure "Altro ambiente" con il nome che vuoi (box, cantina, soffitta...)
 - **Stanza a mano** per i telefoni senza LiDAR: larghezza, lunghezza, altezza
 - **Esporta**: DXF per AutoCAD (layer MURI, PORTE, FINESTRE, QUOTE, TESTI, misure in metri),
   CSV per Excel (separatore ;), modello 3D USDZ della stanza
