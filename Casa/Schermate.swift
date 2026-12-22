@@ -6,66 +6,76 @@ import RoomPlan
 struct Home: View {
     @EnvironmentObject private var archivio: Archivio
     @State private var percorso: [UUID] = []
+    @State private var modo: Modo = RoomCaptureSession.isSupported ? .giro : .aMano
     @State private var scansione = false
     @State private var aMano = false
     @State private var metro = false
     @State private var senzaLidar = false
+    @State private var chiediNome = false
+    @State private var nomeAltro = ""
     @State private var avviso: String?
-    @State private var scelta: Azione?
     @State private var nomeScelto = "Stanza"
     @State private var iconaScelta: String?
 
-    private enum Azione: String, Identifiable {
-        case giro, aMano
+    private enum Modo: String, CaseIterable, Identifiable {
+        case giro = "Giro con il telefono"
+        case aMano = "Scrivo le misure"
         var id: String { rawValue }
     }
+
+    private let colonne = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
         NavigationStack(path: $percorso) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     intestazione
-                    Text("Misura la tua casa, stanza per stanza")
-                        .font(Stile.carattere(30, .forte))
-                        .foregroundColor(Stile.navy)
-                        .lineSpacing(-2)
-                        .padding(.top, 18)
-                    Text("Fai un giro con il telefono: alla fine hai il disegno con tutte le quote, pronto per AutoCAD.")
+                    Text(saluto)
                         .font(Stile.carattere(15))
                         .foregroundColor(Stile.grigioTesto)
-                        .lineSpacing(3)
-                        .padding(.top, 8)
-                        .padding(.bottom, 20)
-                    elenco
+                        .padding(.top, 20)
+                    Text("Cosa misuriamo oggi?")
+                        .font(Stile.carattere(30, .forte))
+                        .foregroundColor(Stile.navy)
+                        .padding(.top, 2)
+                        .padding(.bottom, 16)
+                    Picker("Come misuri", selection: $modo) {
+                        ForEach(Modo.allCases) { m in
+                            Text(m.rawValue).tag(m)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.bottom, 14)
+                    ambienti
+                    if archivio.stanze.isEmpty {
+                        comeSiFa
+                    } else {
+                        elenco
+                    }
                     Text("Le misure sono un rilievo veloce: per un progetto le controlla il tecnico.")
                         .font(Stile.carattere(12))
                         .foregroundColor(Stile.grigioTesto)
                         .padding(.top, 16)
                 }
                 .padding(.horizontal, 22)
-                .padding(.bottom, 20)
+                .padding(.bottom, 24)
             }
-            .safeAreaInset(edge: .bottom) { bottoni }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 DettaglioView(id: id)
             }
         }
+        .onChange(of: modo) { _, nuovo in
+            if nuovo == .giro && !RoomCaptureSession.isSupported {
+                modo = .aMano
+                senzaLidar = true
+            }
+        }
         .fullScreenCover(isPresented: $scansione) {
             ScansioneView { stanza in
                 scansione = false
                 if let stanza = stanza { nuova(stanza) }
-            }
-        }
-        .sheet(item: $scelta) { azione in
-            ScegliAmbiente(bottone: azione == .giro ? "Inizia il giro" : "Continua") { nome, icona in
-                nomeScelto = archivio.nomeLibero(nome)
-                iconaScelta = icona
-                scelta = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                    if azione == .giro { scansione = true } else { aMano = true }
-                }
             }
         }
         .sheet(isPresented: $aMano) {
@@ -78,11 +88,20 @@ struct Home: View {
             MetroView(titolo: "Metro",
                       spiegazione: "Punta il cerchio su un punto e tocca Segna. Poi sul secondo punto.")
         }
+        .alert("Altro ambiente", isPresented: $chiediNome) {
+            TextField("Box, cantina, soffitta…", text: $nomeAltro)
+            Button("Continua") {
+                let n = nomeAltro.trimmingCharacters(in: .whitespaces)
+                if !n.isEmpty { avvia(n, Ambiente.altro.icona) }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Scrivi il nome: diventa il nome nel disegno.")
+        }
         .alert("Serve un iPhone con LiDAR", isPresented: $senzaLidar) {
-            Button("Stanza a mano") { scelta = .aMano }
             Button("Va bene", role: .cancel) {}
         } message: {
-            Text("Il giro automatico funziona sugli iPhone Pro e iPad Pro con LiDAR. Puoi scrivere le misure a mano, prese con il metro dell'app o con un metro laser.")
+            Text("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono scrivi le misure prese con il metro dell'app o con un metro laser.")
         }
         .alert("Attenzione", isPresented: Binding(get: { avviso != nil }, set: { if !$0 { avviso = nil } })) {
             Button("OK", role: .cancel) {}
@@ -91,70 +110,137 @@ struct Home: View {
         }
     }
 
+    private var saluto: String {
+        let ora = Calendar.current.component(.hour, from: Date())
+        switch ora {
+        case 5..<13: return "Buongiorno 👋"
+        case 13..<18: return "Buon pomeriggio 👋"
+        default: return "Buonasera 👋"
+        }
+    }
+
     private var intestazione: some View {
         HStack(spacing: 6) {
             Image("Logo")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 34)
+                .frame(height: 32)
             Text("Misura casa")
-                .font(Stile.carattere(16, .medio))
+                .font(Stile.carattere(15, .medio))
                 .foregroundColor(Stile.grigioTesto)
             Spacer()
             BottoneTondo(simbolo: "ruler") { metro = true }
         }
-        .padding(.top, 8)
+        .padding(.top, 6)
     }
 
-    @ViewBuilder private var elenco: some View {
-        if archivio.stanze.isEmpty {
-            Text("Ancora nessuna stanza. Tocca \"Misura una stanza\" e fai il giro con il telefono, piano, lungo le pareti.")
-                .font(Stile.carattere(14))
-                .foregroundColor(Stile.grigioTesto)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(RoundedRectangle(cornerRadius: 20).fill(Stile.grigioSfondo))
-        } else {
-            Text("Le tue stanze")
-                .font(Stile.carattere(13, .medio))
-                .foregroundColor(Stile.grigioTesto)
-                .padding(.bottom, 8)
-            VStack(spacing: 12) {
-                ForEach(archivio.stanze) { s in
-                    NavigationLink(value: s.id) {
-                        SchedaStanza(stanza: s)
+    /// Le tessere degli ambienti: tocchi e parte subito la misura.
+    private var ambienti: some View {
+        VStack(spacing: 10) {
+            LazyVGrid(columns: colonne, spacing: 10) {
+                ForEach(Ambiente.tutti.filter { $0.id != Ambiente.altro.id }) { a in
+                    Button { avvia(a.nome, a.icona) } label: {
+                        tessera(icona: a.icona, nome: a.nome, nota: nil)
                     }
                     .buttonStyle(.plain)
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            archivio.elimina(s.id)
-                        } label: {
-                            Label("Elimina", systemImage: "trash")
-                        }
+                }
+            }
+            Button {
+                nomeAltro = ""
+                chiediNome = true
+            } label: {
+                tessera(icona: Ambiente.altro.icona, nome: Ambiente.altro.nome, nota: "box, cantina, soffitta…")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func tessera(icona: String, nome: String, nota: String?) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icona)
+                .font(.system(size: 19))
+                .foregroundColor(nota == nil ? Stile.navy : Stile.blu)
+                .frame(width: 24)
+            Text(nome)
+                .font(Stile.carattere(15, .medio))
+                .foregroundColor(Stile.navy)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            if let nota = nota {
+                Text(nota)
+                    .font(Stile.carattere(13))
+                    .foregroundColor(Stile.blu)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 52)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Stile.bordo, lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+
+    private var comeSiFa: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "lightbulb")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(Stile.blu)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.white))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Come si fa")
+                    .font(Stile.carattere(14, .medio))
+                    .foregroundColor(Stile.navy)
+                Text(modo == .giro
+                     ? "Scegli l'ambiente e cammina piano lungo le pareti. Alla fine hai il disegno con tutte le quote, pronto per AutoCAD."
+                     : "Scegli l'ambiente e scrivi larghezza, lunghezza e altezza. Alla fine hai il disegno con le quote, pronto per AutoCAD.")
+                    .font(Stile.carattere(13))
+                    .foregroundColor(Stile.grigioTesto)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
+        .padding(.top, 22)
+    }
+
+    private var elenco: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("I tuoi ambienti")
+                Spacer()
+                Text("\(archivio.stanze.count)").foregroundColor(Stile.blu)
+            }
+            .font(Stile.carattere(13, .medio))
+            .foregroundColor(Stile.grigioTesto)
+            ForEach(archivio.stanze) { s in
+                NavigationLink(value: s.id) {
+                    SchedaStanza(stanza: s)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(role: .destructive) {
+                        archivio.elimina(s.id)
+                    } label: {
+                        Label("Elimina", systemImage: "trash")
                     }
                 }
             }
         }
+        .padding(.top, 22)
     }
 
-    private var bottoni: some View {
-        VStack(spacing: 10) {
-            Button("Stanza a mano") { scelta = .aMano }
-                .buttonStyle(BottoneGrigio())
-            Button("Misura una stanza") {
-                if RoomCaptureSession.isSupported {
-                    scelta = .giro
-                } else {
-                    senzaLidar = true
-                }
-            }
-            .buttonStyle(BottoneBlu())
+    private func avvia(_ nome: String, _ icona: String) {
+        nomeScelto = archivio.nomeLibero(nome)
+        iconaScelta = icona
+        if modo == .giro && RoomCaptureSession.isSupported {
+            scansione = true
+        } else {
+            aMano = true
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
-        .background(Color.white)
     }
 
     private func nuova(_ catturata: CapturedRoom) {
@@ -503,104 +589,5 @@ struct StanzaAMano: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 110)
         }
-    }
-}
-
-// MARK: - Cosa misuri? (camera, bagno, capannone, magazzino, altro con il nome)
-
-struct ScegliAmbiente: View {
-    let bottone: String
-    let scelto: (String, String) -> Void
-
-    @State private var altro = false
-    @State private var nomeAltro = ""
-    @FocusState private var campoAttivo: Bool
-    private let colonne = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
-    private var nomePulito: String { nomeAltro.trimmingCharacters(in: .whitespaces) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Cosa misuri?")
-                .font(Stile.carattere(26, .forte))
-                .foregroundColor(Stile.navy)
-                .padding(.top, 26)
-            Text("Scegli l'ambiente: diventa il nome nel disegno.")
-                .font(Stile.carattere(14))
-                .foregroundColor(Stile.grigioTesto)
-                .padding(.top, 4)
-                .padding(.bottom, 18)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    LazyVGrid(columns: colonne, spacing: 10) {
-                        ForEach(Ambiente.tutti) { a in
-                            tessera(a)
-                        }
-                    }
-                    if altro {
-                        TextField("Nome dell'ambiente", text: $nomeAltro)
-                            .font(Stile.carattere(15))
-                            .foregroundColor(Stile.navy)
-                            .focused($campoAttivo)
-                            .submitLabel(.done)
-                            .onSubmit { conferma() }
-                            .padding(14)
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Stile.bordo, lineWidth: 1))
-                            .padding(.top, 12)
-                        Text("Per esempio: box, cantina, soffitta, ufficio, negozio.")
-                            .font(Stile.carattere(12))
-                            .foregroundColor(Stile.grigioTesto)
-                            .padding(.top, 8)
-                    } else {
-                        Text("Capannoni e magazzini grandi: fai il giro piano lungo tutto il perimetro. Se lo spazio è molto grande, usa \"Stanza a mano\" con un metro laser.")
-                            .font(Stile.carattere(12))
-                            .foregroundColor(Stile.grigioTesto)
-                            .lineSpacing(2)
-                            .padding(.top, 14)
-                    }
-                }
-            }
-            if altro {
-                Button(bottone) { conferma() }
-                    .buttonStyle(BottoneBlu())
-                    .disabled(nomePulito.isEmpty)
-                    .opacity(nomePulito.isEmpty ? 0.5 : 1)
-                    .padding(.bottom, 8)
-            }
-        }
-        .padding(.horizontal, 22)
-        .presentationDragIndicator(.visible)
-    }
-
-    private func conferma() {
-        guard !nomePulito.isEmpty else { return }
-        scelto(nomePulito, Ambiente.altro.icona)
-    }
-
-    private func tessera(_ a: Ambiente) -> some View {
-        let attiva = altro && a.id == Ambiente.altro.id
-        return Button {
-            if a.id == Ambiente.altro.id {
-                altro = true
-                campoAttivo = true
-            } else {
-                scelto(a.nome, a.icona)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: a.icona)
-                    .font(.system(size: 22))
-                    .foregroundColor(attiva ? Stile.blu : Stile.navy)
-                    .frame(height: 26)
-                Text(a.nome)
-                    .font(Stile.carattere(15, .medio))
-                    .foregroundColor(Stile.navy)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 18).fill(attiva ? Color(esadecimale: 0xF5F8FE) : Color.white))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(attiva ? Stile.blu : Stile.bordo, lineWidth: attiva ? 2 : 1))
-        }
-        .buttonStyle(.plain)
     }
 }
