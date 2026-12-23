@@ -10,9 +10,17 @@ on:
         description: "Versione per l'App Store (deve essere più alta dell'ultima pubblicata)"
         default: "1.0"
         type: string
+      mac:
+        description: "Quale Mac usare (se GitHub non trova Mac liberi, prova Intel)"
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26
 jobs:
   iphone:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     timeout-minutes: 40   # se si blocca, si ferma da sola (non consuma minuti per ore)
     env:
       HA_APPLE: ${{ secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && 'si' || 'no' }}
