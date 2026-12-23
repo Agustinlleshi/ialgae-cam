@@ -30,22 +30,30 @@ struct Home: View {
         NavigationStack(path: $percorso) {
             ScrollView {
                 VStack(spacing: 0) {
-                    VStack(spacing: 0) {
+                    // logo iAlgae con l'etichetta CAM (stesso stile di iAlgae Jobs)
+                    HStack(spacing: 6) {
                         Image("Logo")
                             .resizable()
                             .scaledToFit()
-                            .frame(maxWidth: 300)
-                        Text("Cam")
-                            .font(Stile.carattere(21, .medio))
-                            .foregroundColor(Stile.grigioTesto)
-                            .padding(.top, -14)
+                            .frame(width: 230)
+                            .padding(.vertical, -10)
+                            .padding(.trailing, -38)
+                        Text("CAM")
+                            .font(Stile.carattere(19, .forte))
+                            .tracking(2.5)
+                            .foregroundColor(Color(esadecimale: 0x2B689D))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(esadecimale: 0xE3F2FD)))
+                            .padding(.top, 6)
                     }
-                    .padding(.top, 24)
+                    .offset(x: -12)
+                    .padding(.top, 34)
                     Text(saluto)
                         .font(Stile.carattere(22, .forte))
                         .foregroundColor(Stile.navy)
                         .multilineTextAlignment(.center)
-                        .padding(.top, 26)
+                        .padding(.top, 40)
                     Text("Casa, capannone o magazzino: misuri con il telefono e hai il disegno con tutte le quote.")
                         .font(Stile.carattere(15))
                         .foregroundColor(Stile.grigioTesto)
