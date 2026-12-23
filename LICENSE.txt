@@ -1,8 +1,8 @@
-iAlgae Misura casa
+iAlgae Cam
 Copyright © 2026 iAlgae (www.ialgae.com). Tutti i diritti riservati.
 
 Questo software, il suo codice sorgente e oggetto, la grafica, le icone, i testi,
-la documentazione e i marchi "iAlgae" e "iAlgae Misura casa" sono di proprietà esclusiva
+la documentazione e i marchi "iAlgae" e "iAlgae Cam" sono di proprietà esclusiva
 di iAlgae e sono protetti dalla legge italiana sul diritto d'autore
 (Legge 22 aprile 1941, n. 633) e dalle convenzioni internazionali.
 

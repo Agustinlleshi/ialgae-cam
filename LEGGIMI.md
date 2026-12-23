@@ -1,4 +1,4 @@
-# iAlgae Misura casa (versione di prova)
+# iAlgae Cam (versione di prova)
 
 App per iPhone, nativa in Swift (SwiftUI + RoomPlan + ARKit). Misuri la casa stanza per stanza
 e alla fine hai il disegno con tutte le quote, pronto per AutoCAD.
@@ -22,7 +22,7 @@ GitHub → Actions → "Costruisci app iPhone" → Run workflow. Parte SOLO a ma
 - Senza chiavi Apple: controlla solo che l'app si costruisca.
 - Con le chiavi: firma e manda su TestFlight. Servono nei Secrets di questo repository:
   APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID, APPLE_TEAM_ID (le stesse delle altre app).
-- Su App Store Connect deve esistere l'app con Bundle ID `com.ialgae.misuracasa`.
+- Su App Store Connect deve esistere l'app con Bundle ID `com.ialgae.cam`.
 - Serve iOS 17 o più nuovo.
 
 ## Prossimi passi

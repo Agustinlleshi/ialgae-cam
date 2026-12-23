@@ -1,4 +1,4 @@
-# Costruisce l'app iPhone di Misura casa sui Mac di GitHub (con Xcode 26).
+# Costruisce l'app iPhone di iAlgae Cam sui Mac di GitHub (con Xcode 26).
 # Parte SOLO a mano (per non consumare minuti di GitHub): Actions -> "Costruisci app iPhone" -> Run workflow.
 # - Senza chiavi Apple: controlla solo che l'app si costruisca senza errori.
 # - Con le chiavi Apple nei Secrets: firma l'app e la manda su App Store Connect / TestFlight.

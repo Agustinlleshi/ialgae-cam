@@ -35,7 +35,7 @@ struct Home: View {
                             .resizable()
                             .scaledToFit()
                             .frame(maxWidth: 300)
-                        Text("Misura casa")
+                        Text("Cam")
                             .font(Stile.carattere(21, .medio))
                             .foregroundColor(Stile.grigioTesto)
                             .padding(.top, -14)

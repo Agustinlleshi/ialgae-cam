@@ -16,7 +16,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: MisuraCasa
-        PRODUCT_BUNDLE_IDENTIFIER: com.ialgae.misuracasa
+        PRODUCT_BUNDLE_IDENTIFIER: com.ialgae.cam
         INFOPLIST_FILE: Casa/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1"

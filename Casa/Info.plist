@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>it</string>
 	<key>CFBundleDisplayName</key>
-	<string>Misura casa</string>
+	<string>iAlgae Cam</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Misura casa usa la fotocamera per misurare le stanze, le porte e lo spessore dei muri. Le immagini non vengono salvate né inviate.</string>
+	<string>iAlgae Cam usa la fotocamera per misurare le stanze, le porte e lo spessore dei muri. Le immagini non vengono salvate né inviate.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Manrope-Regular.ttf</string>

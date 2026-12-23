@@ -4,7 +4,7 @@ import Foundation
 enum Esporta {
 
     static func file(per s: Stanza) throws -> [URL] {
-        let cartella = FileManager.default.temporaryDirectory.appendingPathComponent("Misura casa", isDirectory: true)
+        let cartella = FileManager.default.temporaryDirectory.appendingPathComponent("iAlgae Cam", isDirectory: true)
         try? FileManager.default.removeItem(at: cartella)
         try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
         let nome = nomeFile(s.nome)
@@ -55,7 +55,7 @@ enum Esporta {
         }
         r.append("")
         r.append("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.")
-        r.append("iAlgae Misura casa")
+        r.append("iAlgae Cam")
         return "\u{FEFF}" + r.joined(separator: "\r\n") + "\r\n"
     }
 
@@ -138,7 +138,7 @@ enum Esporta {
         let df = DateFormatter()
         df.locale = Locale(identifier: "it_IT")
         df.dateFormat = "d MMMM yyyy"
-        d.testoSinistra("iAlgae Misura casa - \(s.nome) - rilievo del \(df.string(from: s.data)) - misure in metri",
+        d.testoSinistra("iAlgae Cam - \(s.nome) - rilievo del \(df.string(from: s.data)) - misure in metri",
                         Punto(x: minX, y: minY - 1.2), altezza: 0.12, "TESTI")
         d.testoSinistra("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.",
                         Punto(x: minX, y: minY - 1.42), altezza: 0.08, "TESTI")
