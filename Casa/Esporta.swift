@@ -1,30 +1,137 @@
 import Foundation
+import SwiftUI
 
-/// Crea i file da mandare: DXF per AutoCAD, CSV per Excel, e il modello 3D (USDZ) se c'è.
+/// I formati che l'utente può scegliere quando esporta.
+enum TipoFile: String, CaseIterable, Identifiable {
+    case pdf, dxf, modello3D, excel
+    var id: String { rawValue }
+
+    var sigla: String {
+        switch self {
+        case .pdf: return "PDF"
+        case .dxf: return "DXF"
+        case .modello3D: return "3D"
+        case .excel: return "XLS"
+        }
+    }
+    var titolo: String {
+        switch self {
+        case .pdf: return "PDF da stampare"
+        case .dxf: return "Disegno CAD"
+        case .modello3D: return "Modello 3D"
+        case .excel: return "Tabella Excel"
+        }
+    }
+    var spiegazione: String {
+        switch self {
+        case .pdf: return "Pianta con le quote e tabella delle misure"
+        case .dxf: return "Si apre in AutoCAD, BricsCAD, ArchiCAD"
+        case .modello3D: return "OBJ per il PC, USDZ per iPhone e Mac"
+        case .excel: return "Tutte le misure, una riga per elemento"
+        }
+    }
+    var colore: Color {
+        switch self {
+        case .pdf: return Stile.blu
+        case .dxf: return Stile.bluScuro
+        case .modello3D: return Color(esadecimale: 0x64C3CF)
+        case .excel: return Stile.navy
+        }
+    }
+}
+
+/// Crea i file da mandare: PDF, DXF per AutoCAD, CSV per Excel e il modello 3D (OBJ e, se c'è la scansione, USDZ).
+/// I file restano nella cartella "Esportazioni" dell'app (si vede anche nell'app File),
+/// così iOS non li cancella mentre Mail o WhatsApp li stanno allegando.
 enum Esporta {
 
-    static func file(per s: Stanza) throws -> [URL] {
-        let cartella = FileManager.default.temporaryDirectory.appendingPathComponent("iAlgae Cam", isDirectory: true)
-        try? FileManager.default.removeItem(at: cartella)
-        try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
+    static func cartella(per s: Stanza) -> URL {
+        Archivio.cartella
+            .appendingPathComponent("Esportazioni", isDirectory: true)
+            .appendingPathComponent(nomeFile(s.nome), isDirectory: true)
+    }
+
+    @MainActor
+    static func file(per s: Stanza, tipi: Set<TipoFile>) throws -> [URL] {
+        let fm = FileManager.default
+        let dir = cartella(per: s)
+        try? fm.removeItem(at: dir)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let nome = nomeFile(s.nome)
-
         var elenco: [URL] = []
-        let dxf = cartella.appendingPathComponent("\(nome).dxf")
-        try datiDXF(s).write(to: dxf, options: .atomic)
-        elenco.append(dxf)
 
-        let csv = cartella.appendingPathComponent("\(nome) misure.csv")
-        try testoCSV(s).data(using: .utf8)!.write(to: csv, options: .atomic)
-        elenco.append(csv)
+        if tipi.contains(.pdf) {
+            let url = dir.appendingPathComponent("\(nome).pdf")
+            try creaPDF(s, in: url)
+            elenco.append(url)
+        }
+        if tipi.contains(.dxf) {
+            let url = dir.appendingPathComponent("\(nome).dxf")
+            try datiDXF(s).write(to: url, options: .atomic)
+            elenco.append(url)
+        }
+        if tipi.contains(.excel) {
+            let url = dir.appendingPathComponent("\(nome) misure.csv")
+            try testoCSV(s).data(using: .utf8)!.write(to: url, options: .atomic)
+            elenco.append(url)
+        }
+        if tipi.contains(.modello3D) {
+            // OBJ + MTL: nomi senza spazi, perché alcuni programmi 3D non li leggono
+            let base = nome.replacingOccurrences(of: " ", with: "_") + "_3D"
+            let obj = dir.appendingPathComponent("\(base).obj")
+            let mtl = dir.appendingPathComponent("\(base).mtl")
+            let modello = OBJ.stanza(s, materiali: "\(base).mtl")
+            try modello.obj.data(using: .utf8)!.write(to: obj, options: .atomic)
+            try OBJ.materiali.data(using: .utf8)!.write(to: mtl, options: .atomic)
+            elenco += [obj, mtl]
 
-        let modello = Archivio.modello3D(s.id)
-        if s.haModello3D, FileManager.default.fileExists(atPath: modello.path) {
-            let copia = cartella.appendingPathComponent("\(nome) 3D.usdz")
-            try FileManager.default.copyItem(at: modello, to: copia)
-            elenco.append(copia)
+            let scansione = Archivio.modello3D(s.id)
+            if s.haModello3D, fm.fileExists(atPath: scansione.path) {
+                let copia = dir.appendingPathComponent("\(nome) 3D.usdz")
+                try fm.copyItem(at: scansione, to: copia)
+                elenco.append(copia)
+            }
         }
         return elenco
+    }
+
+    /// Tutti i formati in un solo file ZIP: un solo allegato, passa sempre per mail.
+    @MainActor
+    static func zip(per s: Stanza) throws -> URL {
+        _ = try file(per: s, tipi: Set(TipoFile.allCases))
+        let dir = cartella(per: s)
+        let destinazione = dir.deletingLastPathComponent().appendingPathComponent("\(nomeFile(s.nome)).zip")
+        try? FileManager.default.removeItem(at: destinazione)
+
+        var erroreLettura: NSError?
+        var erroreCopia: Error?
+        NSFileCoordinator().coordinate(readingItemAt: dir, options: .forUploading, error: &erroreLettura) { zipTemporaneo in
+            do { try FileManager.default.copyItem(at: zipTemporaneo, to: destinazione) } catch { erroreCopia = error }
+        }
+        if let e = erroreLettura { throw e }
+        if let e = erroreCopia { throw e }
+        return destinazione
+    }
+
+    // MARK: - PDF (un foglio A4)
+
+    @MainActor
+    static func creaPDF(_ s: Stanza, in url: URL) throws {
+        let renderer = ImageRenderer(content: FoglioPDF(stanza: s))
+        var riuscito = false
+        renderer.render { size, disegna in
+            var box = CGRect(origin: .zero, size: size)
+            guard let ctx = CGContext(url as CFURL, mediaBox: &box, [
+                kCGPDFContextTitle as String: s.nome,
+                kCGPDFContextCreator as String: "iAlgae Cam"
+            ] as CFDictionary) else { return }
+            ctx.beginPDFPage(nil)
+            disegna(ctx)
+            ctx.endPDFPage()
+            ctx.closePDF()
+            riuscito = true
+        }
+        if !riuscito { throw CocoaError(.fileWriteUnknown) }
     }
 
     static func nomeFile(_ nome: String) -> String {

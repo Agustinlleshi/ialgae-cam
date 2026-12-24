@@ -435,10 +435,6 @@ struct SchedaStanza: View {
 // MARK: - Una stanza: disegno, misure, esporta
 
 private struct Scelta: Identifiable { let id: UUID }
-private struct Pacchetto: Identifiable {
-    let id = UUID()
-    let file: [URL]
-}
 
 struct DettaglioView: View {
     let id: UUID
@@ -446,7 +442,7 @@ struct DettaglioView: View {
     @State private var daMisurare: Scelta?
     @State private var daScrivere: Scelta?
     @State private var testoSpessore = ""
-    @State private var condivisione: Pacchetto?
+    @State private var esportaAperto = false
     @State private var errore: String?
     @State private var rinomina = false
     @State private var nuovoNome = ""
@@ -499,7 +495,7 @@ struct DettaglioView: View {
             .padding(.bottom, 20)
         }
         .safeAreaInset(edge: .bottom) {
-            Button("Esporta DXF, Excel e 3D") { esporta(s) }
+            Button("Esporta PDF, CAD, Excel e 3D") { esportaAperto = true }
                 .buttonStyle(BottoneBlu())
                 .padding(.horizontal, 22)
                 .padding(.top, 10)
@@ -540,8 +536,8 @@ struct DettaglioView: View {
         .fullScreenCover(item: $daMisurare) { scelta in
             MetroView(usa: { metri in imposta(spessore: metri, muro: scelta.id) })
         }
-        .sheet(item: $condivisione) { pacchetto in
-            Condividi(elementi: pacchetto.file)
+        .sheet(isPresented: $esportaAperto) {
+            FoglioEsporta(stanza: s)
         }
     }
 
@@ -635,14 +631,6 @@ struct DettaglioView: View {
         if !pulito.isEmpty {
             s.nome = pulito
             archivio.aggiorna(s)
-        }
-    }
-
-    private func esporta(_ s: Stanza) {
-        do {
-            condivisione = Pacchetto(file: try Esporta.file(per: s))
-        } catch {
-            errore = "Non sono riuscito a creare i file. Riprova."
         }
     }
 }
