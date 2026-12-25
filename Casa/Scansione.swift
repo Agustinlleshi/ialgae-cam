@@ -1,25 +1,48 @@
 import SwiftUI
 import RoomPlan
+import ARKit
 import simd
+
+/// Un impianto segnato toccando lo schermo durante la scansione (coordinate del mondo AR).
+struct SegnoScansione {
+    let tipo: TipoImpianto
+    let posizione: SIMD3<Float>
+}
 
 /// Il giro della stanza con RoomPlan (iPhone e iPad con LiDAR).
 struct ScansioneView: View {
     /// Chiamata con la stanza finita (oppure nil se l'utente annulla).
-    let finito: (CapturedRoom?) -> Void
+    let finito: (CapturedRoom?, [SegnoScansione]) -> Void
 
     @StateObject private var controllo = ControlloScansione()
     @State private var inElaborazione = false
+    @State private var segnaAperto = false
+    @State private var tipoScelto: TipoImpianto?
+    @State private var avviso: String?
 
     var body: some View {
         ZStack {
             CatturaStanza(controllo: controllo)
                 .ignoresSafeArea()
 
+            // tocco sullo schermo per segnare l'impianto scelto
+            if segnaAperto, let tipo = tipoScelto, !inElaborazione {
+                Color.white.opacity(0.001)
+                    .ignoresSafeArea()
+                    .onTapGesture(coordinateSpace: .local) { punto in
+                        if controllo.segna(tipo, at: punto) {
+                            mostra("\(tipo.nome) segnato")
+                        } else {
+                            mostra("Non trovo una superficie lì. Avvicinati e riprova.")
+                        }
+                    }
+            }
+
             VStack(spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
                     BottoneTondo(simbolo: "xmark") {
                         controllo.ferma()
-                        finito(nil)
+                        finito(nil, [])
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(inElaborazione ? "Sto preparando il disegno" : "Muoviti piano lungo le pareti")
@@ -35,6 +58,39 @@ struct ScansioneView: View {
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Stile.navy.opacity(0.78)))
                 }
+                if !inElaborazione {
+                    HStack {
+                        Button {
+                            segnaAperto.toggle()
+                            if !segnaAperto { tipoScelto = nil }
+                        } label: {
+                            Label(segnaAperto ? "Chiudi impianti" : "Segna impianti",
+                                  systemImage: segnaAperto ? "xmark.circle.fill" : "mappin.and.ellipse")
+                                .font(Stile.carattere(14, .medio))
+                                .foregroundColor(segnaAperto ? .white : Stile.navy)
+                                .padding(.horizontal, 14)
+                                .frame(height: 38)
+                                .background(Capsule().fill(segnaAperto ? Stile.blu : Color.white.opacity(0.95)))
+                        }
+                        Spacer()
+                        if !controllo.segni.isEmpty {
+                            Text(controllo.segni.count == 1 ? "1 impianto" : "\(controllo.segni.count) impianti")
+                                .font(Stile.carattere(13, .medio))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 12)
+                                .frame(height: 32)
+                                .background(Capsule().fill(Stile.navy.opacity(0.78)))
+                        }
+                    }
+                }
+                if let avviso = avviso {
+                    Text(avviso)
+                        .font(Stile.carattere(13.5, .medio))
+                        .foregroundColor(Stile.navy)
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(Capsule().fill(Color(esadecimale: 0x64C3CF)))
+                        .transition(.opacity)
+                }
                 if let errore = controllo.errore {
                     Text(errore)
                         .font(Stile.carattere(13, .medio))
@@ -43,6 +99,7 @@ struct ScansioneView: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Stile.arancio))
                 }
                 Spacer()
+                if segnaAperto && !inElaborazione { pannelloImpianti }
                 Button(inElaborazione ? "Attendi…" : "Fine") {
                     inElaborazione = true
                     controllo.ferma()
@@ -55,7 +112,50 @@ struct ScansioneView: View {
             .padding(.bottom, 24)
         }
         .onReceive(controllo.$risultato) { stanza in
-            if let stanza = stanza { finito(stanza) }
+            if let stanza = stanza { finito(stanza, controllo.segni) }
+        }
+    }
+
+    private var pannelloImpianti: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(tipoScelto == nil ? "Cosa segni? Poi tocca il punto sullo schermo." : "Fermati e tocca dove c'è: \(tipoScelto!.nome.lowercased())")
+                    .font(Stile.carattere(13, .medio))
+                    .foregroundColor(.white)
+                Spacer()
+                if !controllo.segni.isEmpty {
+                    Button("Togli l'ultimo") {
+                        controllo.segni.removeLast()
+                        mostra("Ultimo impianto tolto")
+                    }
+                    .font(Stile.carattere(13, .medio))
+                    .foregroundColor(Color(esadecimale: 0x64C3CF))
+                }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(TipoImpianto.allCases) { t in
+                        Button { tipoScelto = t } label: {
+                            Label(t.nome, systemImage: t.simbolo)
+                                .font(Stile.carattere(13, .medio))
+                                .foregroundColor(tipoScelto == t ? .white : Stile.navy)
+                                .padding(.horizontal, 12)
+                                .frame(height: 36)
+                                .background(Capsule().fill(tipoScelto == t ? Stile.blu : Color.white.opacity(0.95)))
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Stile.navy.opacity(0.78)))
+    }
+
+    private func mostra(_ testo: String) {
+        withAnimation { avviso = testo }
+        let questo = testo
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            if avviso == questo { withAnimation { avviso = nil } }
         }
     }
 }
@@ -66,6 +166,7 @@ final class ControlloScansione: NSObject, ObservableObject, RoomCaptureViewDeleg
     let vista: RoomCaptureView
     @Published var risultato: CapturedRoom?
     @Published var errore: String?
+    @Published var segni: [SegnoScansione] = []
     private var avviata = false
 
     override init() {
@@ -85,6 +186,21 @@ final class ControlloScansione: NSObject, ObservableObject, RoomCaptureViewDeleg
 
     func ferma() {
         vista.captureSession.stop()
+    }
+
+    /// Cerca il punto 3D sotto il dito (parete, pavimento o soffitto) e lo segna.
+    func segna(_ tipo: TipoImpianto, at punto: CGPoint) -> Bool {
+        let sessione = vista.captureSession.arSession
+        guard let frame = sessione.currentFrame else { return false }
+        let size = vista.bounds.size
+        guard size.width > 0, size.height > 0 else { return false }
+        let inverso = frame.displayTransform(for: .portrait, viewportSize: size).inverted()
+        let normale = CGPoint(x: punto.x / size.width, y: punto.y / size.height).applying(inverso)
+        let richiesta = frame.raycastQuery(from: normale, allowing: .estimatedPlane, alignment: .any)
+        guard let colpo = sessione.raycast(richiesta).first else { return false }
+        let c = colpo.worldTransform.columns.3
+        segni.append(SegnoScansione(tipo: tipo, posizione: SIMD3<Float>(c.x, c.y, c.z)))
+        return true
     }
 
     nonisolated func captureView(shouldPresent roomDataForProcessing: CapturedRoomData, error: Error?) -> Bool {
@@ -118,7 +234,7 @@ struct CatturaStanza: UIViewRepresentable {
 
 extension Stanza {
     /// Trasforma la stanza di RoomPlan (3D) nella pianta 2D in metri, raddrizzata.
-    init(da stanza: CapturedRoom, nome: String) {
+    init(da stanza: CapturedRoom, nome: String, segni: [SegnoScansione] = []) {
         // Vista dall'alto: x resta x, la z di ARKit diventa -y (così la pianta non viene specchiata).
         func inPianta(_ t: simd_float4x4) -> (centro: Punto, direzione: Punto) {
             let c = t.columns.3
@@ -154,9 +270,33 @@ extension Stanza {
             }
         }
 
-        let dritta = Geometria.raddrizza(muri, aperture)
-        muri = dritta.0
-        aperture = dritta.1
+        // impianti: quelli toccati dall'utente e quelli che RoomPlan riconosce da solo
+        var impianti: [Impianto] = segni.map { s in
+            let quota = max(0, Double(s.posizione.y) - pavimento)
+            return Impianto(tipo: s.tipo, punto: Punto(x: Double(s.posizione.x), y: Double(-s.posizione.z)), quota: quota)
+        }
+        for o in stanza.objects {
+            let tipo: TipoImpianto?
+            switch o.category {
+            case .sink: tipo = .lavandino
+            case .toilet: tipo = .wc
+            case .bathtub: tipo = .vasca
+            case .washerDryer: tipo = .lavatrice
+            default: tipo = nil
+            }
+            guard let t = tipo else { continue }
+            let c = o.transform.columns.3
+            let punto = Punto(x: Double(c.x), y: Double(-c.z))
+            // se l'utente l'ha già segnato vicino, non lo metto due volte
+            if impianti.contains(where: { $0.tipo == t && $0.punto.distanza(punto) < 0.6 }) { continue }
+            impianti.append(Impianto(tipo: t, punto: punto, quota: t.quotaTipica))
+        }
+
+        let dritta = Geometria.raddrizzaConTrasformazione(muri, aperture)
+        muri = dritta.muri
+        aperture = dritta.aperture
+        for i in impianti.indices { impianti[i].punto = dritta.punto(impianti[i].punto) }
         self.init(nome: nome, muri: muri, aperture: aperture)
+        if !impianti.isEmpty { self.impianti = impianti }
     }
 }

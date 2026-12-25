@@ -61,6 +61,160 @@ struct Apertura: Codable, Identifiable, Hashable {
     var davanzale: Double = 0
     /// Il muro in cui si trova.
     var muro: UUID?
+    /// Come si apre la porta (nil = battente, come l'ha vista la scansione).
+    var modo: ModoPorta?
+    /// Se la porta si apre verso dentro o verso fuori (nil = dentro).
+    var verso: VersoPorta?
+
+    var modoPorta: ModoPorta { modo ?? .battenteSinistra }
+    var versoPorta: VersoPorta { verso ?? .dentro }
+}
+
+/// Come si apre una porta.
+enum ModoPorta: String, Codable, CaseIterable, Identifiable {
+    case battenteSinistra, battenteDestra, doppiaAnta, scorrevole, scomparsa, basculante, serranda
+    var id: String { rawValue }
+
+    var nome: String {
+        switch self {
+        case .battenteSinistra: return "Battente a sinistra"
+        case .battenteDestra: return "Battente a destra"
+        case .doppiaAnta: return "Doppia anta"
+        case .scorrevole: return "Scorrevole"
+        case .scomparsa: return "A scomparsa"
+        case .basculante: return "Basculante"
+        case .serranda: return "Serranda o tapparella"
+        }
+    }
+    var breve: String {
+        switch self {
+        case .battenteSinistra: return "anta sx"
+        case .battenteDestra: return "anta dx"
+        case .doppiaAnta: return "doppia anta"
+        case .scorrevole: return "scorrevole"
+        case .scomparsa: return "a scomparsa"
+        case .basculante: return "basculante"
+        case .serranda: return "serranda"
+        }
+    }
+    /// Le porte che girano su un cardine (hanno il verso dentro/fuori).
+    var haVerso: Bool { self == .battenteSinistra || self == .battenteDestra || self == .doppiaAnta }
+}
+
+enum VersoPorta: String, Codable, CaseIterable, Identifiable {
+    case dentro, fuori
+    var id: String { rawValue }
+    var nome: String { self == .dentro ? "Si apre verso dentro" : "Si apre verso fuori" }
+}
+
+/// Impianti segnati sul disegno.
+enum TipoImpianto: String, Codable, CaseIterable, Identifiable {
+    case presa, interruttore, luceSoffitto, luceParete, lavandino, doccia, vasca, wc, lavatrice, acqua, scarico, gas, reteTV
+    var id: String { rawValue }
+
+    var nome: String {
+        switch self {
+        case .presa: return "Presa"
+        case .interruttore: return "Interruttore"
+        case .luceSoffitto: return "Luce a soffitto"
+        case .luceParete: return "Luce a parete"
+        case .lavandino: return "Lavandino"
+        case .doccia: return "Doccia"
+        case .vasca: return "Vasca"
+        case .wc: return "WC"
+        case .lavatrice: return "Lavatrice"
+        case .acqua: return "Attacco acqua"
+        case .scarico: return "Scarico"
+        case .gas: return "Gas"
+        case .reteTV: return "Rete o TV"
+        }
+    }
+    /// Sigla corta per il DXF e la tabella.
+    var sigla: String {
+        switch self {
+        case .presa: return "P"
+        case .interruttore: return "I"
+        case .luceSoffitto: return "LS"
+        case .luceParete: return "LP"
+        case .lavandino: return "LAV"
+        case .doccia: return "DOC"
+        case .vasca: return "VAS"
+        case .wc: return "WC"
+        case .lavatrice: return "LVT"
+        case .acqua: return "H2O"
+        case .scarico: return "SC"
+        case .gas: return "GAS"
+        case .reteTV: return "TV"
+        }
+    }
+    var simbolo: String {
+        switch self {
+        case .presa: return "bolt.fill"
+        case .interruttore: return "switch.2"
+        case .luceSoffitto: return "lightbulb.fill"
+        case .luceParete: return "lightbulb.led.fill"
+        case .lavandino: return "spigot.fill"
+        case .doccia: return "shower.fill"
+        case .vasca: return "bathtub.fill"
+        case .wc: return "toilet.fill"
+        case .lavatrice: return "washer.fill"
+        case .acqua: return "drop.fill"
+        case .scarico: return "arrow.down.to.line"
+        case .gas: return "flame.fill"
+        case .reteTV: return "tv.fill"
+        }
+    }
+    /// Elettrico (blu) o idraulico e gas (turchese).
+    var elettrico: Bool {
+        switch self {
+        case .presa, .interruttore, .luceSoffitto, .luceParete, .reteTV: return true
+        default: return false
+        }
+    }
+    /// Altezza da terra proposta quando si mette a mano (metri).
+    var quotaTipica: Double {
+        switch self {
+        case .presa: return 0.30
+        case .interruttore: return 1.10
+        case .luceParete: return 1.80
+        case .lavandino: return 0.55
+        case .lavatrice: return 0.70
+        case .acqua: return 0.50
+        case .reteTV: return 0.30
+        case .gas: return 0.60
+        default: return 0
+        }
+    }
+}
+
+struct Impianto: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var tipo: TipoImpianto
+    var punto: Punto
+    /// Altezza da terra in metri (per la luce a soffitto: l'altezza del soffitto).
+    var quota: Double
+}
+
+/// Pilastro: un rettangolo pieno a tutta altezza.
+struct Pilastro: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var centro: Punto
+    var larghezza: Double = 0.30
+    var profondita: Double = 0.30
+
+    var angoli: [Punto] {
+        let a = larghezza / 2, b = profondita / 2
+        return [Punto(x: centro.x - a, y: centro.y - b), Punto(x: centro.x + a, y: centro.y - b),
+                Punto(x: centro.x + a, y: centro.y + b), Punto(x: centro.x - a, y: centro.y + b)]
+    }
+}
+
+/// Una cartella di disegni: cliente, indirizzo, piano.
+struct Cartella: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var nome: String
+    var nota: String = ""
+    var data = Date()
 }
 
 struct Stanza: Codable, Identifiable, Hashable {
@@ -72,6 +226,20 @@ struct Stanza: Codable, Identifiable, Hashable {
     var haModello3D = false
     /// Icona dell'ambiente (simbolo di sistema), scelta in "Cosa misuri?".
     var icona: String?
+    /// Prese, luci, scarichi... (opzionali, così si leggono anche i disegni vecchi)
+    var impianti: [Impianto]?
+    var pilastri: [Pilastro]?
+    /// La cartella in cui si trova (nil = senza cartella).
+    var cartella: UUID?
+
+    var elencoImpianti: [Impianto] {
+        get { impianti ?? [] }
+        set { impianti = newValue }
+    }
+    var elencoPilastri: [Pilastro] {
+        get { pilastri ?? [] }
+        set { pilastri = newValue }
+    }
 
     var altezza: Double {
         guard !muri.isEmpty else { return 0 }
@@ -95,6 +263,8 @@ struct Stanza: Codable, Identifiable, Hashable {
         let p = porte.count, f = finestre.count
         if p > 0 { cose.append(p == 1 ? "1 porta" : "\(p) porte") }
         if f > 0 { cose.append(f == 1 ? "1 finestra" : "\(f) finestre") }
+        let i = elencoImpianti.count
+        if i > 0 { cose.append(i == 1 ? "1 impianto" : "\(i) impianti") }
         if !cose.isEmpty { parti.append(cose.joined(separator: ", ")) }
         return parti.joined(separator: " · ")
     }
@@ -139,13 +309,18 @@ enum Formato {
 /// Le stanze salvate sul telefono (Documenti/stanze.json).
 final class Archivio: ObservableObject {
     @Published var stanze: [Stanza] = []
+    @Published var cartelle: [Cartella] = []
 
     static var cartella: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
     private var file: URL { Archivio.cartella.appendingPathComponent("stanze.json") }
+    private var fileCartelle: URL { Archivio.cartella.appendingPathComponent("cartelle.json") }
 
-    init() { carica() }
+    init() {
+        carica()
+        caricaCartelle()
+    }
 
     static func modello3D(_ id: UUID) -> URL {
         cartella.appendingPathComponent("\(id.uuidString).usdz")
@@ -161,6 +336,61 @@ final class Archivio: ObservableObject {
         if let dati = try? JSONEncoder().encode(stanze) {
             try? dati.write(to: file, options: .atomic)
         }
+    }
+
+    private func caricaCartelle() {
+        guard let dati = try? Data(contentsOf: fileCartelle),
+              let elenco = try? JSONDecoder().decode([Cartella].self, from: dati) else { return }
+        cartelle = elenco
+    }
+
+    private func salvaCartelle() {
+        if let dati = try? JSONEncoder().encode(cartelle) {
+            try? dati.write(to: fileCartelle, options: .atomic)
+        }
+    }
+
+    // MARK: Cartelle
+
+    func cartella(_ id: UUID) -> Cartella? { cartelle.first { $0.id == id } }
+
+    func stanze(in cartella: UUID?) -> [Stanza] { stanze.filter { $0.cartella == cartella } }
+
+    @discardableResult
+    func nuovaCartella(_ nome: String, nota: String) -> Cartella {
+        let c = Cartella(nome: nome, nota: nota)
+        cartelle.insert(c, at: 0)
+        salvaCartelle()
+        return c
+    }
+
+    func aggiornaCartella(_ c: Cartella) {
+        guard let i = cartelle.firstIndex(where: { $0.id == c.id }) else { return }
+        cartelle[i] = c
+        salvaCartelle()
+    }
+
+    /// Elimina la cartella; i disegni dentro si eliminano o restano "senza cartella".
+    func eliminaCartella(_ id: UUID, conDisegni: Bool) {
+        for s in stanze where s.cartella == id {
+            if conDisegni {
+                try? FileManager.default.removeItem(at: Archivio.modello3D(s.id))
+            }
+        }
+        if conDisegni {
+            stanze.removeAll { $0.cartella == id }
+        } else {
+            for i in stanze.indices where stanze[i].cartella == id { stanze[i].cartella = nil }
+        }
+        cartelle.removeAll { $0.id == id }
+        salva()
+        salvaCartelle()
+    }
+
+    func sposta(_ stanza: UUID, in cartella: UUID?) {
+        guard let i = stanze.firstIndex(where: { $0.id == stanza }) else { return }
+        stanze[i].cartella = cartella
+        salva()
     }
 
     func stanza(_ id: UUID) -> Stanza? { stanze.first { $0.id == id } }

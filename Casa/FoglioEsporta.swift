@@ -148,7 +148,16 @@ struct FoglioPDF: View {
             conta[ap.tipo, default: 0] += 1
             r.append(Riga(nome: "\(ap.tipo.nome) \(conta[ap.tipo]!)", larghezza: "\(Formato.cm(ap.larghezza)) cm",
                           altezza: "\(Formato.cm(ap.altezza)) cm",
-                          note: ap.tipo == .finestra ? "davanzale \(Formato.cm(ap.davanzale)) cm" : ""))
+                          note: ap.tipo == .finestra ? "davanzale \(Formato.cm(ap.davanzale)) cm"
+                            : (ap.tipo == .porta ? ap.modoPorta.nome.lowercased() : "")))
+        }
+        for (i, p) in stanza.elencoPilastri.enumerated() {
+            r.append(Riga(nome: "Pilastro \(i + 1)", larghezza: "\(Formato.cm(p.larghezza)) cm",
+                          altezza: "\(Formato.metri(stanza.altezza)) m", note: "profondità \(Formato.cm(p.profondita)) cm"))
+        }
+        for imp in stanza.elencoImpianti {
+            r.append(Riga(nome: imp.tipo.nome, larghezza: "", altezza: imp.tipo == .luceSoffitto ? "soffitto" : "h \(Formato.cm(imp.quota)) cm",
+                          note: "impianto"))
         }
         return r
     }

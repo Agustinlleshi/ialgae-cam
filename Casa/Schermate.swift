@@ -8,8 +8,10 @@ enum ModoMisura: String, Hashable {
 }
 
 enum Destinazione: Hashable {
-    case ambienti(ModoMisura)
+    /// Scelta dell'ambiente; la cartella (se c'è) è dove va il nuovo disegno.
+    case ambienti(ModoMisura, UUID?)
     case elenco
+    case cartella(UUID)
     case stanza(UUID)
 }
 
@@ -25,6 +27,7 @@ struct Home: View {
     @State private var avviso: String?
     @State private var nomeScelto = "Stanza"
     @State private var iconaScelta: String?
+    @State private var cartellaScelta: UUID?
 
     var body: some View {
         NavigationStack(path: $percorso) {
@@ -76,25 +79,29 @@ struct Home: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Destinazione.self) { d in
                 switch d {
-                case .ambienti(let modo):
-                    AmbientiView(modo: modo) { nome, icona in avvia(nome, icona, modo) }
+                case .ambienti(let modo, let cartella):
+                    AmbientiView(modo: modo) { nome, icona in avvia(nome, icona, modo, cartella) }
                 case .elenco:
                     ElencoView()
+                case .cartella(let id):
+                    CartellaView(id: id)
                 case .stanza(let id):
                     DettaglioView(id: id)
                 }
             }
         }
         .fullScreenCover(isPresented: $scansione) {
-            ScansioneView { stanza in
+            ScansioneView { stanza, segni in
                 scansione = false
-                if let stanza = stanza { nuova(stanza) }
+                if let stanza = stanza { nuova(stanza, segni) }
             }
         }
         .sheet(isPresented: $aMano) {
             StanzaAMano(nomeIniziale: nomeScelto, icona: iconaScelta) { s in
-                archivio.aggiungi(s)
-                apri(s.id)
+                var nuova = s
+                nuova.cartella = cartellaScelta
+                archivio.aggiungi(nuova)
+                apri(nuova.id)
             }
         }
         .fullScreenCover(isPresented: $metro) {
@@ -102,7 +109,7 @@ struct Home: View {
                       spiegazione: "Punta il cerchio su un punto e tocca Segna. Poi sul secondo punto.")
         }
         .alert("Serve un iPhone con LiDAR", isPresented: $senzaLidar) {
-            Button("Scrivi le misure") { percorso.append(.ambienti(.aMano)) }
+            Button("Scrivi le misure") { percorso.append(.ambienti(.aMano, nil)) }
             Button("Va bene", role: .cancel) {}
         } message: {
             Text("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono puoi scrivere le misure prese con il metro dell'app o con un metro laser.")
@@ -144,7 +151,7 @@ struct Home: View {
         VStack(spacing: 10) {
             Button {
                 if RoomCaptureSession.isSupported {
-                    percorso.append(.ambienti(.giro))
+                    percorso.append(.ambienti(.giro, nil))
                 } else {
                     senzaLidar = true
                 }
@@ -153,7 +160,7 @@ struct Home: View {
                             testo: "Fai il giro: pareti, porte e finestre", principale: true)
             }
             Button {
-                percorso.append(.ambienti(.aMano))
+                percorso.append(.ambienti(.aMano, nil))
             } label: {
                 RigaSezione(icona: "square.and.pencil", titolo: "Scrivi le misure",
                             testo: "Hai già il metro laser? Inserisci i numeri", principale: false)
@@ -174,9 +181,10 @@ struct Home: View {
         .buttonStyle(.plain)
     }
 
-    private func avvia(_ nome: String, _ icona: String, _ modo: ModoMisura) {
+    private func avvia(_ nome: String, _ icona: String, _ modo: ModoMisura, _ cartella: UUID?) {
         nomeScelto = archivio.nomeLibero(nome)
         iconaScelta = icona
+        cartellaScelta = cartella
         if modo == .giro && RoomCaptureSession.isSupported {
             scansione = true
         } else {
@@ -184,9 +192,10 @@ struct Home: View {
         }
     }
 
-    private func nuova(_ catturata: CapturedRoom) {
-        var s = Stanza(da: catturata, nome: archivio.nomeLibero(nomeScelto))
+    private func nuova(_ catturata: CapturedRoom, _ segni: [SegnoScansione]) {
+        var s = Stanza(da: catturata, nome: archivio.nomeLibero(nomeScelto), segni: segni)
         s.icona = iconaScelta
+        s.cartella = cartellaScelta
         guard s.muri.count >= 3 else {
             avviso = "Ho visto poche pareti. Riprova facendo il giro completo della stanza."
             return
@@ -354,45 +363,345 @@ struct TesseraAmbiente: View {
 
 struct ElencoView: View {
     @EnvironmentObject private var archivio: Archivio
+    @State private var nuovaCartella = false
+    @State private var nomeCartella = ""
+    @State private var notaCartella = ""
+    @State private var daRinominare: Cartella?
+    @State private var cartellaDaEliminare: Cartella?
+    @State private var stanzaDaEliminare: Stanza?
+    @State private var stanzaDaSpostare: Stanza?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+        List {
+            Section {
+                ForEach(archivio.cartelle) { c in
+                    RigaCartella(cartella: c, quanti: archivio.stanze(in: c.id).count)
+                        .background(NavigationLink(value: Destinazione.cartella(c.id)) { EmptyView() }.opacity(0))
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) { cartellaDaEliminare = c } label: {
+                                Label("Elimina", systemImage: "trash")
+                            }
+                            Button {
+                                nomeCartella = c.nome
+                                notaCartella = c.nota
+                                daRinominare = c
+                            } label: {
+                                Label("Rinomina", systemImage: "pencil")
+                            }
+                            .tint(Stile.grigioTesto)
+                        }
+                        .rigaPulita()
+                }
+                Button {
+                    nomeCartella = ""
+                    notaCartella = ""
+                    nuovaCartella = true
+                } label: {
+                    Text("+ Nuova cartella")
+                        .font(Stile.carattere(15, .medio))
+                        .foregroundColor(Stile.blu)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(RoundedRectangle(cornerRadius: 18)
+                            .strokeBorder(Stile.blu.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+                }
+                .buttonStyle(.plain)
+                .rigaPulita()
+            } header: {
+                TitoloElenco(testo: "Cartelle")
+            }
+
+            Section {
+                let sciolte = archivio.stanze(in: nil)
                 if archivio.stanze.isEmpty {
-                    Text("Qui trovi gli ambienti che misuri, con il disegno quotato da mandare in DXF, Excel e 3D.")
+                    Text("Qui trovi gli ambienti che misuri, con il disegno quotato da mandare in PDF, CAD, Excel e 3D.")
                         .font(Stile.carattere(14))
                         .foregroundColor(Stile.grigioTesto)
                         .lineSpacing(3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
                         .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
-                } else {
-                    ForEach(archivio.stanze) { s in
-                        NavigationLink(value: Destinazione.stanza(s.id)) {
-                            SchedaStanza(stanza: s)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                archivio.elimina(s.id)
-                            } label: {
-                                Label("Elimina", systemImage: "trash")
-                            }
-                        }
-                    }
-                    Text("Tieni premuto un ambiente per eliminarlo.")
+                        .rigaPulita()
+                }
+                ForEach(sciolte) { st in
+                    RigaStanza(stanza: st, elimina: { stanzaDaEliminare = st }, sposta: { stanzaDaSpostare = st })
+                }
+                if !archivio.stanze.isEmpty {
+                    Text("Scorri a sinistra per spostare o eliminare.")
                         .font(Stile.carattere(12))
                         .foregroundColor(Stile.grigioTesto)
-                        .padding(.top, 4)
+                        .rigaPulita()
                 }
+            } header: {
+                TitoloElenco(testo: archivio.cartelle.isEmpty ? "Disegni" : "Senza cartella")
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .background(Color.white)
         .navigationTitle("I miei disegni")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Nuova cartella", isPresented: $nuovaCartella) {
+            TextField("Cliente e indirizzo", text: $nomeCartella)
+            TextField("Piano o nota (facoltativo)", text: $notaCartella)
+            Button("Crea") {
+                let n = nomeCartella.trimmingCharacters(in: .whitespaces)
+                if !n.isEmpty { archivio.nuovaCartella(n, nota: notaCartella.trimmingCharacters(in: .whitespaces)) }
+            }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Per esempio: Rossi - Via Roma 12, Milano. Nella nota puoi scrivere il piano.")
+        }
+        .alert("Rinomina cartella", isPresented: Binding(get: { daRinominare != nil }, set: { if !$0 { daRinominare = nil } })) {
+            TextField("Cliente e indirizzo", text: $nomeCartella)
+            TextField("Piano o nota (facoltativo)", text: $notaCartella)
+            Button("Salva") {
+                if var c = daRinominare {
+                    let n = nomeCartella.trimmingCharacters(in: .whitespaces)
+                    if !n.isEmpty { c.nome = n }
+                    c.nota = notaCartella.trimmingCharacters(in: .whitespaces)
+                    archivio.aggiornaCartella(c)
+                }
+            }
+            Button("Annulla", role: .cancel) {}
+        }
+        .modifier(EliminaCartella(cartella: $cartellaDaEliminare))
+        .modifier(AzioniStanza(daEliminare: $stanzaDaEliminare, daSpostare: $stanzaDaSpostare))
+    }
+}
+
+/// Titolo di una sezione dell'elenco.
+struct TitoloElenco: View {
+    let testo: String
+    var body: some View {
+        Text(testo)
+            .font(Stile.carattere(13, .medio))
+            .foregroundColor(Stile.grigioTesto)
+            .textCase(nil)
+    }
+}
+
+extension View {
+    /// Riga di una List senza righe grigie e con i margini dell'app.
+    func rigaPulita() -> some View {
+        self
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.white)
+            .listRowInsets(EdgeInsets(top: 5, leading: 22, bottom: 5, trailing: 22))
+    }
+}
+
+struct RigaCartella: View {
+    let cartella: Cartella
+    let quanti: Int
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "folder.fill")
+                .font(.system(size: 20))
+                .foregroundColor(Stile.blu)
+                .frame(width: 46, height: 46)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(esadecimale: 0xEAF1FD)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(cartella.nome)
+                    .font(Stile.carattere(16, .medio))
+                    .foregroundColor(Stile.navy)
+                    .lineLimit(2)
+                Text([cartella.nota, quanti == 1 ? "1 disegno" : "\(quanti) disegni"]
+                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(Stile.carattere(13))
+                    .foregroundColor(Stile.grigioTesto)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Stile.grigioTesto)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Stile.bordo, lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+}
+
+/// Riga di un disegno con le azioni a scorrimento.
+struct RigaStanza: View {
+    let stanza: Stanza
+    let elimina: () -> Void
+    let sposta: () -> Void
+
+    var body: some View {
+        SchedaStanza(stanza: stanza)
+            .background(NavigationLink(value: Destinazione.stanza(stanza.id)) { EmptyView() }.opacity(0))
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                Button(role: .destructive, action: elimina) {
+                    Label("Elimina", systemImage: "trash")
+                }
+                Button(action: sposta) {
+                    Label("Sposta", systemImage: "folder")
+                }
+                .tint(Stile.blu)
+            }
+            .contextMenu {
+                Button(action: sposta) { Label("Sposta in una cartella", systemImage: "folder") }
+                Button(role: .destructive, action: elimina) { Label("Elimina", systemImage: "trash") }
+            }
+            .rigaPulita()
+    }
+}
+
+/// Conferme per eliminare o spostare un disegno.
+struct AzioniStanza: ViewModifier {
+    @EnvironmentObject private var archivio: Archivio
+    @Binding var daEliminare: Stanza?
+    @Binding var daSpostare: Stanza?
+    var dopoElimina: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Eliminare \(daEliminare?.nome ?? "")?",
+                                isPresented: Binding(get: { daEliminare != nil }, set: { if !$0 { daEliminare = nil } }),
+                                titleVisibility: .visible) {
+                Button("Elimina il disegno", role: .destructive) {
+                    if let s = daEliminare {
+                        archivio.elimina(s.id)
+                        dopoElimina?()
+                    }
+                    daEliminare = nil
+                }
+                Button("Annulla", role: .cancel) { daEliminare = nil }
+            } message: {
+                Text("Il disegno e il modello 3D vengono cancellati dal telefono. Poi puoi rifare la misura.")
+            }
+            .confirmationDialog("Sposta \(daSpostare?.nome ?? "")",
+                                isPresented: Binding(get: { daSpostare != nil }, set: { if !$0 { daSpostare = nil } }),
+                                titleVisibility: .visible) {
+                ForEach(archivio.cartelle) { c in
+                    Button(c.nome) {
+                        if let s = daSpostare { archivio.sposta(s.id, in: c.id) }
+                        daSpostare = nil
+                    }
+                }
+                Button("Senza cartella") {
+                    if let s = daSpostare { archivio.sposta(s.id, in: nil) }
+                    daSpostare = nil
+                }
+                Button("Annulla", role: .cancel) { daSpostare = nil }
+            } message: {
+                Text(archivio.cartelle.isEmpty ? "Non hai ancora cartelle: creane una in I miei disegni." : "Scegli la cartella.")
+            }
+    }
+}
+
+/// Conferma per eliminare una cartella.
+struct EliminaCartella: ViewModifier {
+    @EnvironmentObject private var archivio: Archivio
+    @Binding var cartella: Cartella?
+    var dopo: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Eliminare la cartella \(cartella?.nome ?? "")?",
+                                isPresented: Binding(get: { cartella != nil }, set: { if !$0 { cartella = nil } }),
+                                titleVisibility: .visible) {
+                Button("Elimina cartella e disegni", role: .destructive) {
+                    if let c = cartella { archivio.eliminaCartella(c.id, conDisegni: true); dopo?() }
+                    cartella = nil
+                }
+                Button("Elimina solo la cartella") {
+                    if let c = cartella { archivio.eliminaCartella(c.id, conDisegni: false); dopo?() }
+                    cartella = nil
+                }
+                Button("Annulla", role: .cancel) { cartella = nil }
+            } message: {
+                Text("Se elimini solo la cartella, i disegni restano in I miei disegni.")
+            }
+    }
+}
+
+// MARK: - Una cartella
+
+struct CartellaView: View {
+    let id: UUID
+    @EnvironmentObject private var archivio: Archivio
+    @Environment(\.dismiss) private var chiudi
+    @State private var rinomina = false
+    @State private var nome = ""
+    @State private var nota = ""
+    @State private var daEliminare: Cartella?
+    @State private var stanzaDaEliminare: Stanza?
+    @State private var stanzaDaSpostare: Stanza?
+
+    var body: some View {
+        if let c = archivio.cartella(id) {
+            contenuto(c)
+        } else {
+            Text("Cartella eliminata").font(Stile.carattere(15)).foregroundColor(Stile.grigioTesto)
+        }
+    }
+
+    private func contenuto(_ c: Cartella) -> some View {
+        List {
+            Section {
+                if !c.nota.isEmpty {
+                    Text(c.nota)
+                        .font(Stile.carattere(14))
+                        .foregroundColor(Stile.grigioTesto)
+                        .rigaPulita()
+                }
+                RigaSezione(icona: "viewfinder", titolo: "Nuova misura qui",
+                            testo: "Il disegno finisce in questa cartella", principale: true)
+                    .background(NavigationLink(value: Destinazione.ambienti(RoomCaptureSession.isSupported ? .giro : .aMano, c.id)) {
+                        EmptyView()
+                    }.opacity(0))
+                    .rigaPulita()
+
+                let dentro = archivio.stanze(in: c.id)
+                if dentro.isEmpty {
+                    Text("La cartella è vuota. Misura un ambiente, oppure sposta qui un disegno da I miei disegni.")
+                        .font(Stile.carattere(13))
+                        .foregroundColor(Stile.grigioTesto)
+                        .rigaPulita()
+                }
+                ForEach(dentro) { st in
+                    RigaStanza(stanza: st, elimina: { stanzaDaEliminare = st }, sposta: { stanzaDaSpostare = st })
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.white)
+        .navigationTitle(c.nome)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        nome = c.nome
+                        nota = c.nota
+                        rinomina = true
+                    } label: { Label("Rinomina", systemImage: "pencil") }
+                    Button(role: .destructive) { daEliminare = c } label: {
+                        Label("Elimina cartella", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
+        }
+        .alert("Rinomina cartella", isPresented: $rinomina) {
+            TextField("Cliente e indirizzo", text: $nome)
+            TextField("Piano o nota (facoltativo)", text: $nota)
+            Button("Salva") {
+                var nuova = c
+                let n = nome.trimmingCharacters(in: .whitespaces)
+                if !n.isEmpty { nuova.nome = n }
+                nuova.nota = nota.trimmingCharacters(in: .whitespaces)
+                archivio.aggiornaCartella(nuova)
+            }
+            Button("Annulla", role: .cancel) {}
+        }
+        .modifier(EliminaCartella(cartella: $daEliminare, dopo: { chiudi() }))
+        .modifier(AzioniStanza(daEliminare: $stanzaDaEliminare, daSpostare: $stanzaDaSpostare))
     }
 }
 
@@ -436,6 +745,7 @@ struct SchedaStanza: View {
 
 private struct Scelta: Identifiable { let id: UUID }
 
+
 struct DettaglioView: View {
     let id: UUID
     @EnvironmentObject private var archivio: Archivio
@@ -443,6 +753,11 @@ struct DettaglioView: View {
     @State private var daScrivere: Scelta?
     @State private var testoSpessore = ""
     @State private var esportaAperto = false
+    @State private var modificaAperta = false
+    @State private var aperturaScelta: IDScelto?
+    @State private var daEliminare: Stanza?
+    @State private var daSpostare: Stanza?
+    @Environment(\.dismiss) private var chiudi
     @State private var errore: String?
     @State private var rinomina = false
     @State private var nuovoNome = ""
@@ -472,11 +787,35 @@ struct DettaglioView: View {
                     Riquadro(titolo: "Altezza", valore: "\(Formato.metri(s.altezza)) m")
                     Riquadro(titolo: "Porte", valore: "\(s.porte.count)")
                 }
+                Button {
+                    modificaAperta = true
+                } label: {
+                    Label("Modifica disegno e misure", systemImage: "hand.draw")
+                }
+                .buttonStyle(BottoneGrigio())
+                if let c = s.cartella, let cartella = archivio.cartella(c) {
+                    Label(cartella.nome, systemImage: "folder")
+                        .font(Stile.carattere(13))
+                        .foregroundColor(Stile.grigioTesto)
+                }
                 if !s.aperture.isEmpty {
                     titoloSezione("Porte e finestre")
                     VStack(spacing: 0) {
                         ForEach(s.aperture) { ap in
                             rigaApertura(ap, s)
+                        }
+                    }
+                }
+                if !s.elencoImpianti.isEmpty || !s.elencoPilastri.isEmpty {
+                    titoloSezione("Impianti e pilastri")
+                    VStack(spacing: 0) {
+                        ForEach(s.elencoImpianti) { imp in
+                            rigaSemplice(icona: imp.tipo.simbolo, testo: imp.tipo.nome,
+                                         nota: imp.tipo == .luceSoffitto ? "soffitto" : "h \(Formato.cm(imp.quota)) cm")
+                        }
+                        ForEach(s.elencoPilastri) { p in
+                            rigaSemplice(icona: "square.fill", testo: "Pilastro",
+                                         nota: "\(Formato.cm(p.larghezza)) × \(Formato.cm(p.profondita)) cm")
                         }
                     }
                 }
@@ -507,11 +846,20 @@ struct DettaglioView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    nuovoNome = s.nome
-                    rinomina = true
+                Menu {
+                    Button {
+                        nuovoNome = s.nome
+                        rinomina = true
+                    } label: { Label("Rinomina", systemImage: "pencil") }
+                    Button { modificaAperta = true } label: {
+                        Label("Modifica disegno e misure", systemImage: "hand.draw")
+                    }
+                    Button { daSpostare = s } label: { Label("Sposta in una cartella", systemImage: "folder") }
+                    Button(role: .destructive) { daEliminare = s } label: {
+                        Label("Elimina il disegno", systemImage: "trash")
+                    }
                 } label: {
-                    Image(systemName: "pencil")
+                    Image(systemName: "ellipsis.circle")
                 }
             }
         }
@@ -539,6 +887,15 @@ struct DettaglioView: View {
         .sheet(isPresented: $esportaAperto) {
             FoglioEsporta(stanza: s)
         }
+        .fullScreenCover(isPresented: $modificaAperta) {
+            ModificaView(stanza: s) { nuova in archivio.aggiorna(nuova) }
+        }
+        .sheet(item: $aperturaScelta) { scelta in
+            if let ap = s.aperture.first(where: { $0.id == scelta.id }) {
+                FoglioApertura(apertura: ap) { nuova in aggiorna(apertura: scelta.id, con: nuova) }
+            }
+        }
+        .modifier(AzioniStanza(daEliminare: $daEliminare, daSpostare: $daSpostare, dopoElimina: { chiudi() }))
     }
 
     private func titoloSezione(_ t: String) -> some View {
@@ -551,16 +908,26 @@ struct DettaglioView: View {
     private func rigaApertura(_ ap: Apertura, _ s: Stanza) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(ap.tipo.nome) · \(Formato.cm(ap.larghezza)) × \(Formato.cm(ap.altezza)) cm")
-                        .font(Stile.carattere(15))
-                        .foregroundColor(Stile.navy)
-                    if ap.tipo == .finestra {
-                        Text("davanzale \(Formato.cm(ap.davanzale)) cm da terra")
-                            .font(Stile.carattere(12))
-                            .foregroundColor(Stile.grigioTesto)
+                Button {
+                    aperturaScelta = IDScelto(id: ap.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(ap.tipo.nome) · \(Formato.cm(ap.larghezza)) × \(Formato.cm(ap.altezza)) cm")
+                            .font(Stile.carattere(15))
+                            .foregroundColor(Stile.navy)
+                        if ap.tipo == .finestra {
+                            Text("davanzale \(Formato.cm(ap.davanzale)) cm da terra · tocca per correggere")
+                                .font(Stile.carattere(12))
+                                .foregroundColor(Stile.grigioTesto)
+                        } else if ap.tipo == .porta {
+                            Text("\(ap.modoPorta.nome.lowercased())\(ap.modoPorta.haVerso ? (ap.versoPorta == .dentro ? ", verso dentro" : ", verso fuori") : "") · tocca per cambiare")
+                                .font(Stile.carattere(12))
+                                .foregroundColor(Stile.grigioTesto)
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 Spacer()
                 if ap.tipo != .finestra, let m = s.muro(di: ap) {
                     menuSpessore(m)
@@ -569,6 +936,28 @@ struct DettaglioView: View {
             .padding(.vertical, 11)
             Divider()
         }
+    }
+
+    private func rigaSemplice(icona: String, testo: String, nota: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: icona)
+                    .font(.system(size: 14))
+                    .foregroundColor(Stile.blu)
+                    .frame(width: 22)
+                Text(testo).font(Stile.carattere(15)).foregroundColor(Stile.navy)
+                Spacer()
+                Text(nota).font(Stile.carattere(13)).foregroundColor(Stile.grigioTesto)
+            }
+            .padding(.vertical, 10)
+            Divider()
+        }
+    }
+
+    private func aggiorna(apertura id: UUID, con nuova: Apertura?) {
+        guard var s = archivio.stanza(self.id), let i = s.aperture.firstIndex(where: { $0.id == id }) else { return }
+        if let nuova = nuova { s.aperture[i] = nuova } else { s.aperture.remove(at: i) }
+        archivio.aggiorna(s)
     }
 
     private func rigaMuro(_ i: Int, _ m: Muro) -> some View {

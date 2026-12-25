@@ -86,6 +86,12 @@ struct OBJ {
             }
         }
 
+        // pilastri a tutta altezza
+        for (i, p) in s.elencoPilastri.enumerated() {
+            o.gruppo("pilastro_\(i + 1)", "muro")
+            o.prisma(p.angoli, da: 0, a: s.altezza)
+        }
+
         // pavimento (solo se le pareti chiudono la stanza)
         let contorno = s.contorno
         if contorno.count >= 3 {

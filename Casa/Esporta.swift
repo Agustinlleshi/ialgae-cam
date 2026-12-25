@@ -160,6 +160,16 @@ enum Esporta {
             let dav = ap.tipo == .finestra ? Formato.metri(ap.davanzale) : ""
             r.append("\(ap.tipo.nome) \(conta[ap.tipo]!);\(Formato.metri(ap.larghezza));\(Formato.metri(ap.altezza));\(sp);\(dav)")
         }
+        for (i, p) in s.elencoPilastri.enumerated() {
+            r.append("Pilastro \(i + 1);\(Formato.metri(p.larghezza));\(Formato.metri(s.altezza));;")
+        }
+        if !s.elencoImpianti.isEmpty {
+            r.append("")
+            r.append("Impianto;X (m);Y (m);Altezza da terra (m);")
+            for imp in s.elencoImpianti {
+                r.append("\(imp.tipo.nome);\(Formato.metri(imp.punto.x));\(Formato.metri(imp.punto.y));\(Formato.metri(imp.quota));")
+            }
+        }
         r.append("")
         r.append("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.")
         r.append("iAlgae Cam")
@@ -195,11 +205,21 @@ enum Esporta {
             let p2 = ap.centro + ap.direzione * (ap.larghezza / 2)
             switch ap.tipo {
             case .porta:
-                let arco = Geometria.arcoPorta(ap, centro: c)
-                let anta = arco.cardine + Geometria.interno(ap, centro: c) * ap.larghezza
-                d.linea(arco.cardine, anta, "PORTE")
-                d.arco(arco.cardine, raggio: arco.raggio,
-                       da: arco.da * 180 / Double.pi, a: arco.a * 180 / Double.pi, "PORTE")
+                let simbolo = Geometria.simboloPorta(ap, centro: c)
+                for (a, b) in simbolo.linee { d.linea(a, b, "PORTE") }
+                for (cc, r, da, a) in simbolo.archi {
+                    d.arco(cc, raggio: r, da: da * 180 / Double.pi, a: a * 180 / Double.pi, "PORTE")
+                }
+                // tratteggio fatto a pezzetti (R12 senza tipi di linea speciali)
+                for (a, b) in simbolo.tratteggi {
+                    let l = a.distanza(b)
+                    let dir = (b - a).normalizzato
+                    var t = 0.0
+                    while t < l {
+                        d.linea(a + dir * t, a + dir * min(l, t + 0.06), "PORTE")
+                        t += 0.10
+                    }
+                }
             case .finestra:
                 let prof = sp > 0 ? sp : 0.10
                 d.linea(p1, p2, "FINESTRE")
@@ -214,8 +234,29 @@ enum Esporta {
             }
             // misura dell'apertura, scritta dentro la stanza
             let dentro = ap.centro + Geometria.interno(ap, centro: c) * 0.22
-            let etichetta = "\(ap.tipo == .finestra ? "F" : "P") \(Formato.cm(ap.larghezza))x\(Formato.cm(ap.altezza))"
+            var etichetta = "\(ap.tipo == .finestra ? "F" : "P") \(Formato.cm(ap.larghezza))x\(Formato.cm(ap.altezza))"
+            if ap.tipo == .porta, ap.modo != nil { etichetta += " \(ap.modoPorta.breve)" }
             d.testo(etichetta, dentro, altezza: 0.08, rotazione: Geometria.angoloTesto(ap.direzione), "TESTI")
+        }
+
+        // Pilastri: rettangolo con la croce
+        for p in s.elencoPilastri {
+            let v = p.angoli
+            for i in 0..<4 { d.linea(v[i], v[(i + 1) % 4], "PILASTRI") }
+            d.linea(v[0], v[2], "PILASTRI")
+            d.linea(v[1], v[3], "PILASTRI")
+        }
+
+        // Impianti: cerchio con la sigla e l'altezza da terra
+        for imp in s.elencoImpianti {
+            d.cerchio(imp.punto, raggio: 0.09, "IMPIANTI")
+            if imp.tipo == .luceSoffitto || imp.tipo == .luceParete {
+                let k = 0.09 * 0.7071
+                d.linea(imp.punto + Punto(x: -k, y: -k), imp.punto + Punto(x: k, y: k), "IMPIANTI")
+                d.linea(imp.punto + Punto(x: -k, y: k), imp.punto + Punto(x: k, y: -k), "IMPIANTI")
+            }
+            let nota = imp.tipo == .luceSoffitto ? imp.tipo.sigla : "\(imp.tipo.sigla) h\(Formato.cm(imp.quota))"
+            d.testoSinistra(nota, imp.punto + Punto(x: 0.12, y: -0.04), altezza: 0.07, "IMPIANTI")
         }
 
         // Quote dei muri, fuori dalla stanza
@@ -273,6 +314,12 @@ struct DXF {
     }
 
     /// Angoli in gradi, in senso antiorario.
+    mutating func cerchio(_ c: Punto, raggio: Double, _ layer: String) {
+        g(0, "CIRCLE"); g(8, layer)
+        n(10, c.x); n(20, c.y); n(30, 0)
+        n(40, raggio)
+    }
+
     mutating func arco(_ c: Punto, raggio: Double, da: Double, a: Double, _ layer: String) {
         g(0, "ARC"); g(8, layer)
         n(10, c.x); n(20, c.y); n(30, 0)
@@ -309,7 +356,8 @@ struct DXF {
         w(0, "TABLE"); w(2, "LTYPE"); w(70, "1")
         w(0, "LTYPE"); w(2, "CONTINUOUS"); w(70, "0"); w(3, "Solid line"); w(72, "65"); w(73, "0"); w(40, "0.0")
         w(0, "ENDTAB")
-        let layer: [(String, Int)] = [("MURI", 7), ("PORTE", 5), ("FINESTRE", 4), ("QUOTE", 1), ("TESTI", 7)]
+        let layer: [(String, Int)] = [("MURI", 7), ("PORTE", 5), ("FINESTRE", 4), ("QUOTE", 1), ("TESTI", 7),
+                                        ("PILASTRI", 8), ("IMPIANTI", 6)]
         w(0, "TABLE"); w(2, "LAYER"); w(70, String(layer.count))
         for (nome, colore) in layer {
             w(0, "LAYER"); w(2, nome); w(70, "0"); w(62, String(colore)); w(6, "CONTINUOUS")
