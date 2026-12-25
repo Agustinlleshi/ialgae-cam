@@ -287,4 +287,22 @@ enum Geometria {
         let nuovoB = m.a + m.direzione * metri
         spostaAngolo(&s, da: m.b, a: nuovoB, pos: pos)
     }
+
+    /// Divide una parete in due: nasce un angolo nuovo in mezzo (per le stanze a L).
+    static func dividi(_ s: inout Stanza, muro id: UUID) {
+        guard let i = s.muri.firstIndex(where: { $0.id == id }) else { return }
+        let pos = posizioni(s)
+        let m = s.muri[i]
+        let medio = (m.a + m.b) * 0.5
+        var nuovo = Muro(a: medio, b: m.b, altezza: m.altezza)
+        nuovo.spessore = m.spessore
+        s.muri[i].b = medio
+        s.muri.insert(nuovo, at: i + 1)
+        for k in s.aperture.indices where s.aperture[k].muro == m.id && (pos[s.aperture[k].id] ?? 0) > 0.5 {
+            s.aperture[k].muro = nuovo.id
+        }
+        for k in s.aperture.indices {
+            if let mm = s.muro(di: s.aperture[k]) { s.aperture[k].direzione = mm.direzione }
+        }
+    }
 }

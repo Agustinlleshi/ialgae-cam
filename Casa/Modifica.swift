@@ -19,7 +19,7 @@ enum ModoModifica: String, CaseIterable, Identifiable {
     var aiuto: String {
         switch self {
         case .angoli: return "Trascina gli angoli blu dove sono davvero."
-        case .misure: return "Tocca una parete e scrivi la misura giusta."
+        case .misure: return "Tocca una parete e scrivi la misura giusta. Puoi anche dividerla in due per fare una stanza a L."
         case .aperture: return "Tocca una porta o una finestra per cambiarla. Tocca un muro per aggiungere una porta."
         case .pilastri: return "Tocca dove c'è un pilastro per aggiungerlo. Trascinalo per spostarlo."
         case .impianti: return "Scegli l'impianto qui sotto e tocca il punto sul disegno. Trascinalo per spostarlo."
@@ -457,7 +457,13 @@ struct ModificaView: View {
                     bozza.muri.removeAll { $0.id == id }
                     bozza.aperture.removeAll { $0.muro == id }
                     scelto = nil
-                }
+                },
+                extra: ("Dividi la parete in due (stanze a L)", {
+                    ricorda()
+                    Geometria.dividi(&bozza, muro: id)
+                    scelto = nil
+                    modo = .angoli
+                })
             )
         }
     }
@@ -515,11 +521,13 @@ struct FoglioNumeri: View {
     var testoElimina: String?
     let salva: ([Double]) -> Void
     var elimina: (() -> Void)?
+    var extra: (String, () -> Void)?
     @Environment(\.dismiss) private var chiudi
     @State private var testi: [String]
 
     init(titolo: String, spiegazione: String, campi: [CampoNumero], testoElimina: String? = nil,
-         salva: @escaping ([Double]) -> Void, elimina: (() -> Void)? = nil) {
+         salva: @escaping ([Double]) -> Void, elimina: (() -> Void)? = nil, extra: (String, () -> Void)? = nil) {
+        self.extra = extra
         self.titolo = titolo
         self.spiegazione = spiegazione
         self.campi = campi
@@ -542,6 +550,13 @@ struct FoglioNumeri: View {
             }
             .buttonStyle(BottoneBlu())
             .padding(.top, 6)
+            if let e = extra {
+                Button(e.0) {
+                    e.1()
+                    chiudi()
+                }
+                .buttonStyle(BottoneGrigio())
+            }
             if let t = testoElimina, let elimina = elimina {
                 Button(t, role: .destructive) {
                     elimina()
