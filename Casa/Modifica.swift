@@ -47,6 +47,9 @@ struct ModificaView: View {
     @State private var posizioni: [UUID: Double] = [:]
     @State private var pilastroMosso: (UUID, Punto)?
     @State private var impiantoMosso: UUID?
+    /// Lente di ingrandimento mentre si trascina: punto del dito e misure da mostrare.
+    @State private var lente: CGPoint?
+    @State private var testoLente = ""
 
     // fogli
     @State private var foglioMuro: IDScelto?
@@ -66,15 +69,20 @@ struct ModificaView: View {
         VStack(spacing: 0) {
             barraAlta
             GeometryReader { geo in
-                Canvas { ctx, size in
-                    disegno(size).disegna(in: &ctx)
+                ZStack(alignment: .topLeading) {
+                    Canvas { ctx, size in
+                        disegno(size).disegna(in: &ctx)
+                    }
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { v in muovi(v, geo.size) }
+                            .onEnded { v in fine(v, geo.size) }
+                    )
+                    if let dito = lente {
+                        lenteView(dito: dito, size: geo.size)
+                    }
                 }
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { v in muovi(v, geo.size) }
-                        .onEnded { v in fine(v, geo.size) }
-                )
             }
             .background(RoundedRectangle(cornerRadius: 18).fill(Stile.grigioSfondo))
             .padding(.horizontal, 12)
@@ -194,6 +202,49 @@ struct ModificaView: View {
         .padding(.top, 8)
     }
 
+    // MARK: - Lente di ingrandimento
+
+    private func lenteView(dito: CGPoint, size: CGSize) -> some View {
+        let diametro: CGFloat = 124
+        let zoom: CGFloat = 2.5
+        let x = min(max(dito.x, diametro / 2 + 4), size.width - diametro / 2 - 4)
+        // sopra il dito; se il dito è in alto, sotto
+        let y = dito.y - 150 + diametro / 2 < diametro / 2 + 4 ? dito.y + 40 + diametro / 2 : dito.y - 150 + diametro / 2
+        return ZStack {
+            Canvas { ctx, lato in
+                ctx.fill(Path(CGRect(origin: .zero, size: lato)), with: .color(.white))
+                ctx.translateBy(x: lato.width / 2 - dito.x * zoom, y: lato.height / 2 - dito.y * zoom)
+                ctx.scaleBy(x: zoom, y: zoom)
+                disegno(size).disegna(in: &ctx)
+            }
+            // crocetta arancio sul punto preciso
+            Path { p in
+                p.move(to: CGPoint(x: diametro / 2 - 11, y: diametro / 2))
+                p.addLine(to: CGPoint(x: diametro / 2 + 11, y: diametro / 2))
+                p.move(to: CGPoint(x: diametro / 2, y: diametro / 2 - 11))
+                p.addLine(to: CGPoint(x: diametro / 2, y: diametro / 2 + 11))
+            }
+            .stroke(Color(esadecimale: 0xB45309), lineWidth: 2)
+            if !testoLente.isEmpty {
+                VStack {
+                    Spacer()
+                    Text(testoLente)
+                        .font(Stile.carattere(11, .forte))
+                        .foregroundColor(Color(esadecimale: 0xB45309))
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.92)))
+                        .padding(.bottom, 10)
+                }
+            }
+        }
+        .frame(width: diametro, height: diametro)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(Color.white, lineWidth: 3))
+        .shadow(color: Stile.navy.opacity(0.28), radius: 11, y: 6)
+        .position(x: x, y: y)
+        .allowsHitTesting(false)
+    }
+
     // MARK: - Disegno e tocchi
 
     private func disegno(_ size: CGSize) -> DisegnoPianta {
@@ -217,10 +268,16 @@ struct ModificaView: View {
                 if sullaA { bozza.muri[i].a = nuovo } else { bozza.muri[i].b = nuovo }
             }
             Geometria.riposiziona(&bozza, posizioni)
+            testoLente = estremi.map { Formato.metri(bozza.muri[$0.0].lunghezza) }.joined(separator: " · ")
+            lente = v.location
         } else if let pm = pilastroMosso, let i = bozza.elencoPilastri.firstIndex(where: { $0.id == pm.0 }) {
             bozza.elencoPilastri[i].centro = q + pm.1
+            testoLente = ""
+            lente = v.location
         } else if let id = impiantoMosso, let i = bozza.elencoImpianti.firstIndex(where: { $0.id == id }) {
             bozza.elencoImpianti[i].punto = q
+            testoLente = ""
+            lente = v.location
         }
     }
 
@@ -265,6 +322,7 @@ struct ModificaView: View {
             allarga()
         }
         toccoIniziato = false
+        lente = nil
         prima = nil
         estremi = []
         pilastroMosso = nil
