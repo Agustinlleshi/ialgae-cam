@@ -4,7 +4,7 @@ struct IDScelto: Identifiable, Hashable { let id: UUID }
 
 /// Cosa fa il dito sul disegno.
 enum ModoModifica: String, CaseIterable, Identifiable {
-    case angoli, misure, aperture, pilastri, impianti
+    case angoli, misure, aperture, pilastri, impianti, arredi
     var id: String { rawValue }
 
     var nome: String {
@@ -14,6 +14,7 @@ enum ModoModifica: String, CaseIterable, Identifiable {
         case .aperture: return L("Porte e finestre")
         case .pilastri: return L("Pilastri")
         case .impianti: return L("Impianti")
+        case .arredi: return L("Arredi")
         }
     }
     var aiuto: String {
@@ -23,6 +24,7 @@ enum ModoModifica: String, CaseIterable, Identifiable {
         case .aperture: return L("Tocca una porta o una finestra per cambiarla. Tocca un muro per aggiungere una porta.")
         case .pilastri: return L("Tocca dove c'è un pilastro per aggiungerlo. Trascinalo per spostarlo.")
         case .impianti: return L("Scegli l'impianto qui sotto e tocca il punto sul disegno. Trascinalo per spostarlo.")
+        case .arredi: return L("Scegli l'arredo qui sotto e tocca il punto sul disegno. Trascinalo per spostarlo.")
         }
     }
 }
@@ -38,6 +40,7 @@ struct ModificaView: View {
     @State private var modo: ModoModifica = .angoli
     @State private var scelto: UUID?
     @State private var tipoImpianto: TipoImpianto = .presa
+    @State private var tipoArredo: TipoArredo = .tavoloTondo
     @State private var limiti: Limiti
 
     // trascinamento
@@ -47,6 +50,7 @@ struct ModificaView: View {
     @State private var posizioni: [UUID: Double] = [:]
     @State private var pilastroMosso: (UUID, Punto)?
     @State private var impiantoMosso: UUID?
+    @State private var arredoMosso: (UUID, Punto)?
     /// Lente di ingrandimento mentre si trascina: punto del dito e misure da mostrare.
     @State private var lente: CGPoint?
     @State private var testoLente = ""
@@ -56,6 +60,7 @@ struct ModificaView: View {
     @State private var foglioApertura: IDScelto?
     @State private var foglioPilastro: IDScelto?
     @State private var foglioImpianto: IDScelto?
+    @State private var foglioArredo: IDScelto?
     @State private var chiediUscita = false
 
     init(stanza: Stanza, salva: @escaping (Stanza) -> Void) {
@@ -96,6 +101,7 @@ struct ModificaView: View {
                 .padding(.top, 8)
 
             if modo == .impianti { sceltaImpianto }
+            if modo == .arredi { sceltaArredo }
             sceltaModo
             Button(L("Salva le modifiche")) {
                 salva(bozza)
@@ -115,6 +121,7 @@ struct ModificaView: View {
         }
         .sheet(item: $foglioPilastro) { s in foglioPilastroView(s.id) }
         .sheet(item: $foglioImpianto) { s in foglioImpiantoView(s.id) }
+        .sheet(item: $foglioArredo) { s in foglioArredoView(s.id) }
         .confirmationDialog(L("Uscire senza salvare?"), isPresented: $chiediUscita, titleVisibility: .visible) {
             Button(L("Esci senza salvare"), role: .destructive) { chiudi() }
             Button(L("Salva ed esci")) {
@@ -202,6 +209,27 @@ struct ModificaView: View {
         .padding(.top, 8)
     }
 
+    private var sceltaArredo: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TipoArredo.allCases) { t in
+                    Button { tipoArredo = t } label: {
+                        Label(t.nome, systemImage: t.simbolo)
+                            .font(Stile.carattere(12.5, .medio))
+                            .foregroundColor(tipoArredo == t ? .white : Stile.navy)
+                            .padding(.horizontal, 11)
+                            .frame(height: 32)
+                            .background(Capsule().fill(tipoArredo == t ? Stile.navy : Color.white))
+                            .overlay(Capsule().stroke(Stile.bordo, lineWidth: tipoArredo == t ? 0 : 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.top, 8)
+    }
+
     // MARK: - Lente di ingrandimento
 
     private func lenteView(dito: CGPoint, size: CGSize) -> some View {
@@ -278,6 +306,10 @@ struct ModificaView: View {
             bozza.elencoImpianti[i].punto = q
             testoLente = ""
             lente = v.location
+        } else if let am = arredoMosso, let i = bozza.elencoArredi.firstIndex(where: { $0.id == am.0 }) {
+            bozza.elencoArredi[i].centro = q + am.1
+            testoLente = bozza.elencoArredi[i].misure
+            lente = v.location
         }
     }
 
@@ -286,6 +318,7 @@ struct ModificaView: View {
         estremi = []
         pilastroMosso = nil
         impiantoMosso = nil
+        arredoMosso = nil
         switch modo {
         case .angoli:
             if let angolo = Geometria.angoli(bozza.muri).min(by: { $0.distanza(q) < $1.distanza(q) }),
@@ -305,6 +338,11 @@ struct ModificaView: View {
             if let imp = impianto(at: q, tolleranza: t) {
                 impiantoMosso = imp.id
                 scelto = imp.id
+            }
+        case .arredi:
+            if let ar = arredo(at: q, tolleranza: t) {
+                arredoMosso = (ar.id, ar.centro - q)
+                scelto = ar.id
             }
         default:
             break
@@ -327,6 +365,7 @@ struct ModificaView: View {
         estremi = []
         pilastroMosso = nil
         impiantoMosso = nil
+        arredoMosso = nil
     }
 
     /// Se un angolo è uscito dal disegno, rifà l'inquadratura.
@@ -388,6 +427,18 @@ struct ModificaView: View {
                 scelto = nuovo.id
                 allarga()
             }
+        case .arredi:
+            if let ar = arredo(at: q, tolleranza: t) {
+                scelto = ar.id
+                foglioArredo = IDScelto(id: ar.id)
+            } else {
+                ricorda()
+                let m = tipoArredo.misureTipiche
+                let nuovo = Arredo(tipo: tipoArredo, centro: q, larghezza: m.0, profondita: m.1, altezza: m.2)
+                bozza.elencoArredi.append(nuovo)
+                scelto = nuovo.id
+                allarga()
+            }
         }
     }
 
@@ -412,6 +463,10 @@ struct ModificaView: View {
         bozza.elencoPilastri.first { p in
             abs(q.x - p.centro.x) < p.larghezza / 2 + t * 0.5 && abs(q.y - p.centro.y) < p.profondita / 2 + t * 0.5
         }
+    }
+
+    private func arredo(at q: Punto, tolleranza t: Double) -> Arredo? {
+        bozza.elencoArredi.last { $0.contiene(q, margine: t * 0.3) }
     }
 
     private func impianto(at q: Punto, tolleranza t: Double) -> Impianto? {
@@ -488,6 +543,42 @@ struct ModificaView: View {
                 elimina: {
                     ricorda()
                     bozza.elencoPilastri.removeAll { $0.id == id }
+                    scelto = nil
+                }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func foglioArredoView(_ id: UUID) -> some View {
+        if let ar = bozza.elencoArredi.first(where: { $0.id == id }) {
+            FoglioNumeri(
+                titolo: ar.tipo.nome,
+                spiegazione: L("Misure dell'arredo. Per spostarlo, trascinalo sul disegno."),
+                campi: ar.tondo
+                    ? [CampoNumero(nome: L("Diametro"), unita: "cm", valore: ar.larghezza * 100),
+                       CampoNumero(nome: L("Altezza"), unita: "cm", valore: ar.altezza * 100)]
+                    : [CampoNumero(nome: L("Larghezza"), unita: "cm", valore: ar.larghezza * 100),
+                       CampoNumero(nome: L("Profondità"), unita: "cm", valore: ar.profondita * 100),
+                       CampoNumero(nome: L("Altezza"), unita: "cm", valore: ar.altezza * 100),
+                       CampoNumero(nome: L("Rotazione"), unita: "°", valore: ar.rotazione)],
+                testoElimina: L("Elimina arredo"),
+                salva: { valori in
+                    guard let i = bozza.elencoArredi.firstIndex(where: { $0.id == id }) else { return }
+                    ricorda()
+                    if valori[0] >= 5 { bozza.elencoArredi[i].larghezza = valori[0] / 100 }
+                    if ar.tondo {
+                        if valori[1] >= 1 { bozza.elencoArredi[i].altezza = valori[1] / 100 }
+                    } else {
+                        if valori[1] >= 5 { bozza.elencoArredi[i].profondita = valori[1] / 100 }
+                        if valori[2] >= 1 { bozza.elencoArredi[i].altezza = valori[2] / 100 }
+                        bozza.elencoArredi[i].rotazione = valori[3].truncatingRemainder(dividingBy: 360)
+                    }
+                    allarga()
+                },
+                elimina: {
+                    ricorda()
+                    bozza.elencoArredi.removeAll { $0.id == id }
                     scelto = nil
                 }
             )

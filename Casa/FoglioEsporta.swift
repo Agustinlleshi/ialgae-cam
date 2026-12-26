@@ -155,6 +155,11 @@ struct FoglioPDF: View {
             r.append(Riga(nome: "\(L("Pilastro")) \(i + 1)", larghezza: "\(Formato.cm(p.larghezza)) cm",
                           altezza: "\(Formato.metri(stanza.altezza)) m", note: L("profondità {n} cm", ["n": Formato.cm(p.profondita)])))
         }
+        for ar in stanza.elencoArredi {
+            r.append(Riga(nome: ar.tipo.nome, larghezza: ar.tondo ? "Ø \(Formato.cm(ar.larghezza)) cm" : "\(Formato.cm(ar.larghezza)) cm",
+                          altezza: "\(Formato.cm(ar.altezza)) cm",
+                          note: ar.tondo ? L("arredo") : L("profondità {n} cm", ["n": Formato.cm(ar.profondita)])))
+        }
         for imp in stanza.elencoImpianti {
             r.append(Riga(nome: imp.tipo.nome, larghezza: "", altezza: imp.tipo == .luceSoffitto ? L("soffitto") : "h \(Formato.cm(imp.quota)) cm",
                           note: L("impianto")))

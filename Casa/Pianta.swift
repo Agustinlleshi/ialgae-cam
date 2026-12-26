@@ -25,6 +25,7 @@ struct Limiti: Equatable {
         }
         for p in stanza.elencoPilastri { punti += p.angoli }
         for i in stanza.elencoImpianti { punti.append(i.punto) }
+        for ar in stanza.elencoArredi { punti += ar.angoli }
         if punti.isEmpty { punti = [Punto(x: 0, y: 0), Punto(x: 1, y: 1)] }
         return Limiti(x0: (punti.map(\.x).min() ?? 0) - margine,
                       x1: (punti.map(\.x).max() ?? 1) + margine,
@@ -157,6 +158,31 @@ struct DisegnoPianta {
             case .varco:
                 ctx.stroke(linea(p1, p2), with: .color(scelto ? Stile.blu : Stile.grigioTesto),
                            style: StrokeStyle(lineWidth: scelto ? 2 : 1, dash: [4, 3]))
+            }
+        }
+
+        // arredi: tavoli tondi e oggetti a scatola, con le misure dentro
+        for ar in stanza.elencoArredi {
+            let scelto = ar.id == evidenzia
+            var forma = Path()
+            if ar.tondo {
+                let c = p(ar.centro)
+                let r = CGFloat(ar.larghezza / 2 * scala)
+                forma.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+            } else {
+                let v = ar.angoli
+                forma.move(to: p(v[0]))
+                for q in v.dropFirst() { forma.addLine(to: p(q)) }
+                forma.closeSubpath()
+            }
+            ctx.fill(forma, with: .color(Stile.blu.opacity(scelto ? 0.16 : 0.07)))
+            ctx.stroke(forma, with: .color(scelto ? Stile.blu : Stile.grigioTesto),
+                       lineWidth: scelto ? 2.2 : (quote ? 1.2 : 0.8))
+            if quote && ar.larghezza * scala > 44 {
+                let t = ctx.resolve(Text(ar.misure)
+                    .font(Stile.carattere(10, .medio))
+                    .foregroundColor(scelto ? Stile.bluScuro : Stile.grigioTesto))
+                ctx.draw(t, at: p(ar.centro), anchor: .center)
             }
         }
 

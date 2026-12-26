@@ -213,6 +213,87 @@ struct Pilastro: Codable, Identifiable, Hashable {
     }
 }
 
+/// Che cosa è un arredo misurato.
+enum TipoArredo: String, Codable, CaseIterable, Identifiable {
+    case tavoloTondo, tavolo, divano, armadio, letto, mobile, altro
+    var id: String { rawValue }
+
+    var nome: String {
+        switch self {
+        case .tavoloTondo: return L("Tavolo tondo")
+        case .tavolo: return L("Tavolo")
+        case .divano: return L("Divano")
+        case .armadio: return L("Armadio")
+        case .letto: return L("Letto")
+        case .mobile: return L("Mobile")
+        case .altro: return L("Oggetto")
+        }
+    }
+
+    var simbolo: String {
+        switch self {
+        case .tavoloTondo: return "circle"
+        case .tavolo: return "table.furniture"
+        case .divano: return "sofa"
+        case .armadio: return "cabinet"
+        case .letto: return "bed.double"
+        case .mobile: return "archivebox"
+        case .altro: return "shippingbox"
+        }
+    }
+
+    /// Misure di partenza quando si aggiunge a mano (metri: larghezza, profondità, altezza).
+    var misureTipiche: (Double, Double, Double) {
+        switch self {
+        case .tavoloTondo: return (1.00, 1.00, 0.75)
+        case .tavolo: return (1.60, 0.90, 0.75)
+        case .divano: return (2.10, 0.95, 0.85)
+        case .armadio: return (2.00, 0.60, 2.40)
+        case .letto: return (1.60, 2.00, 0.50)
+        case .mobile: return (1.20, 0.45, 0.90)
+        case .altro: return (0.60, 0.60, 0.60)
+        }
+    }
+}
+
+/// Un arredo nella pianta: tavolo tondo (cerchio) o un oggetto a scatola (rettangolo).
+struct Arredo: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var tipo: TipoArredo
+    var centro: Punto
+    /// Per il tavolo tondo è il diametro.
+    var larghezza: Double
+    var profondita: Double
+    var altezza: Double
+    /// Rotazione in pianta, in gradi.
+    var rotazione: Double = 0
+
+    var tondo: Bool { tipo == .tavoloTondo }
+
+    /// I 4 angoli in pianta (per il tondo, il quadrato che lo contiene).
+    var angoli: [Punto] {
+        let a = larghezza / 2, b = (tondo ? larghezza : profondita) / 2
+        let r = rotazione * .pi / 180, c = cos(r), s = sin(r)
+        return [(-a, -b), (a, -b), (a, b), (-a, b)].map { q in
+            Punto(x: centro.x + q.0 * c - q.1 * s, y: centro.y + q.0 * s + q.1 * c)
+        }
+    }
+
+    /// "Ø 90 cm" oppure "210 × 95 cm"
+    var misure: String {
+        tondo ? "Ø \(Formato.cm(larghezza)) cm" : "\(Formato.cm(larghezza)) × \(Formato.cm(profondita)) cm"
+    }
+
+    /// Contiene il punto (in metri), con un margine.
+    func contiene(_ q: Punto, margine: Double) -> Bool {
+        if tondo { return q.distanza(centro) < larghezza / 2 + margine }
+        let r = -rotazione * .pi / 180
+        let d = q - centro
+        let x = d.x * cos(r) - d.y * sin(r), y = d.x * sin(r) + d.y * cos(r)
+        return abs(x) < larghezza / 2 + margine && abs(y) < profondita / 2 + margine
+    }
+}
+
 /// Una cartella di disegni: cliente, indirizzo, piano.
 struct Cartella: Codable, Identifiable, Hashable {
     var id = UUID()
@@ -235,6 +316,8 @@ struct Stanza: Codable, Identifiable, Hashable {
     var pilastri: [Pilastro]?
     /// La cartella in cui si trova (nil = senza cartella).
     var cartella: UUID?
+    /// Tavoli, divani, armadi... misurati con gli Strumenti o aggiunti a mano.
+    var arredi: [Arredo]?
 
     var elencoImpianti: [Impianto] {
         get { impianti ?? [] }
@@ -243,6 +326,10 @@ struct Stanza: Codable, Identifiable, Hashable {
     var elencoPilastri: [Pilastro] {
         get { pilastri ?? [] }
         set { pilastri = newValue }
+    }
+    var elencoArredi: [Arredo] {
+        get { arredi ?? [] }
+        set { arredi = newValue }
     }
 
     var altezza: Double {

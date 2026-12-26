@@ -163,6 +163,9 @@ enum Esporta {
         for (i, p) in s.elencoPilastri.enumerated() {
             r.append("\(L("Pilastro")) \(i + 1);\(Formato.metri(p.larghezza));\(Formato.metri(s.altezza));;")
         }
+        for ar in s.elencoArredi {
+            r.append("\(ar.tipo.nome);\(Formato.metri(ar.larghezza));\(Formato.metri(ar.altezza));;")
+        }
         if !s.elencoImpianti.isEmpty {
             r.append("")
             r.append("\(L("Impianto"));X (m);Y (m);\(L("Altezza da terra (m)"));")
@@ -245,6 +248,19 @@ enum Esporta {
             for i in 0..<4 { d.linea(v[i], v[(i + 1) % 4], "PILASTRI") }
             d.linea(v[0], v[2], "PILASTRI")
             d.linea(v[1], v[3], "PILASTRI")
+        }
+
+        // Arredi: cerchio o rettangolo, con le misure
+        for ar in s.elencoArredi {
+            if ar.tondo {
+                d.cerchio(ar.centro, raggio: ar.larghezza / 2, "ARREDI")
+            } else {
+                let v = ar.angoli
+                for i in 0..<4 { d.linea(v[i], v[(i + 1) % 4], "ARREDI") }
+            }
+            let nota = ar.tondo ? "D\(Formato.cm(ar.larghezza)) h\(Formato.cm(ar.altezza))"
+                : "\(Formato.cm(ar.larghezza))x\(Formato.cm(ar.profondita)) h\(Formato.cm(ar.altezza))"
+            d.testo(nota, ar.centro, altezza: 0.07, rotazione: 0, "ARREDI")
         }
 
         // Impianti: cerchio con la sigla e l'altezza da terra
@@ -361,7 +377,7 @@ struct DXF {
         w(0, "LTYPE"); w(2, "CONTINUOUS"); w(70, "0"); w(3, "Solid line"); w(72, "65"); w(73, "0"); w(40, "0.0")
         w(0, "ENDTAB")
         let layer: [(String, Int)] = [("MURI", 7), ("PORTE", 5), ("FINESTRE", 4), ("QUOTE", 1), ("TESTI", 7),
-                                        ("PILASTRI", 8), ("IMPIANTI", 6)]
+                                        ("PILASTRI", 8), ("IMPIANTI", 6), ("ARREDI", 3)]
         w(0, "TABLE"); w(2, "LAYER"); w(70, String(layer.count))
         for (nome, colore) in layer {
             w(0, "LAYER"); w(2, nome); w(70, "0"); w(62, String(colore)); w(6, "CONTINUOUS")

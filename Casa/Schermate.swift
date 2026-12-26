@@ -14,6 +14,7 @@ enum Destinazione: Hashable {
     case cartella(UUID)
     case stanza(UUID)
     case impostazioni
+    case strumenti
 }
 
 // MARK: - Pagina di benvenuto
@@ -91,6 +92,8 @@ struct Home: View {
                     DettaglioView(id: id)
                 case .impostazioni:
                     ImpostazioniView()
+                case .strumenti:
+                    StrumentiView()
                 }
             }
         }
@@ -196,10 +199,10 @@ struct Home: View {
                             testo: L("Hai il metro laser? Inserisci i numeri"), principale: false)
             }
             Button {
-                metro = true
+                percorso.append(.strumenti)
             } label: {
-                RigaSezione(icona: "ruler", titolo: L("Metro"),
-                            testo: L("Una porta, un muro, una spalletta"), principale: false)
+                RigaSezione(icona: "ruler", titolo: L("Strumenti di misura"),
+                            testo: L("Distanze, altezze, tavoli tondi, oggetti 3D, angoli"), principale: false)
             }
             Button {
                 percorso.append(.elenco)
@@ -847,6 +850,15 @@ struct DettaglioView: View {
                         ForEach(s.elencoPilastri) { p in
                             rigaSemplice(icona: "square.fill", testo: L("Pilastro"),
                                          nota: "\(Formato.cm(p.larghezza)) × \(Formato.cm(p.profondita)) cm")
+                        }
+                    }
+                }
+                if !s.elencoArredi.isEmpty {
+                    titoloSezione(L("Arredi"))
+                    VStack(spacing: 0) {
+                        ForEach(s.elencoArredi) { ar in
+                            rigaSemplice(icona: ar.tipo.simbolo, testo: ar.tipo.nome,
+                                         nota: ar.misure + " · h \(Formato.cm(ar.altezza))")
                         }
                     }
                 }

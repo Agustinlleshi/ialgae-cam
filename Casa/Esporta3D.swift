@@ -16,6 +16,9 @@ struct OBJ {
     newmtl pavimento
     Kd 0.78 0.70 0.60
     Ka 0.20 0.20 0.20
+    newmtl arredo
+    Kd 0.62 0.70 0.82
+    Ka 0.20 0.20 0.20
     newmtl vetro
     Kd 0.55 0.75 0.95
     d 0.35
@@ -90,6 +93,23 @@ struct OBJ {
         for (i, p) in s.elencoPilastri.enumerated() {
             o.gruppo("pilastro_\(i + 1)", "muro")
             o.prisma(p.angoli, da: 0, a: s.altezza)
+        }
+
+        // arredi: scatole e tavoli tondi (cilindro a 24 lati)
+        for (i, ar) in s.elencoArredi.enumerated() {
+            o.gruppo("arredo_\(i + 1)", "arredo")
+            if ar.tondo {
+                let r = ar.larghezza / 2
+                let base = (0..<24).map { k -> Punto in
+                    let t = Double(k) / 24 * 2 * Double.pi
+                    return Punto(x: ar.centro.x + r * cos(t), y: ar.centro.y + r * sin(t))
+                }
+                o.prisma(base, da: max(0, ar.altezza - 0.04), a: ar.altezza)
+                let gamba = ar.angoli.map { ar.centro + ($0 - ar.centro) * 0.06 }
+                o.prisma(gamba, da: 0, a: max(0, ar.altezza - 0.04))
+            } else {
+                o.prisma(ar.angoli, da: 0, a: ar.altezza)
+            }
         }
 
         // pavimento (solo se le pareti chiudono la stanza)
