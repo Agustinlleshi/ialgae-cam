@@ -13,6 +13,7 @@ enum Destinazione: Hashable {
     case elenco
     case cartella(UUID)
     case stanza(UUID)
+    case impostazioni
 }
 
 // MARK: - Pagina di benvenuto
@@ -76,6 +77,7 @@ struct Home: View {
                 .padding(.bottom, 30)
             }
             .background(sfondo)
+            .overlay(alignment: .topTrailing) { menuAlto }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Destinazione.self) { d in
                 switch d {
@@ -87,6 +89,8 @@ struct Home: View {
                     CartellaView(id: id)
                 case .stanza(let id):
                     DettaglioView(id: id)
+                case .impostazioni:
+                    ImpostazioniView()
                 }
             }
         }
@@ -100,6 +104,7 @@ struct Home: View {
             StanzaAMano(nomeIniziale: nomeScelto, icona: iconaScelta) { s in
                 var nuova = s
                 nuova.cartella = cartellaScelta
+                Preferenze.applica(&nuova)
                 archivio.aggiungi(nuova)
                 apri(nuova.id)
             }
@@ -119,6 +124,31 @@ struct Home: View {
         } message: {
             Text(avviso ?? "")
         }
+    }
+
+    /// Il menu ⋯ in alto a destra.
+    private var menuAlto: some View {
+        Menu {
+            Button {
+                percorso.append(.impostazioni)
+            } label: {
+                Label(L("Impostazioni"), systemImage: "gearshape")
+            }
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                Label(L("Lingua") + " · " + Lingua.nomeLingua, systemImage: "globe")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(Stile.navy)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Stile.grigioBottone))
+        }
+        .accessibilityLabel(L("Menu"))
+        .padding(.trailing, 16)
+        .padding(.top, 6)
     }
 
     /// Bianco, con una luce leggera in basso (blu e turchese di iAlgae).
@@ -196,6 +226,7 @@ struct Home: View {
         var s = Stanza(da: catturata, nome: archivio.nomeLibero(nomeScelto), segni: segni)
         s.icona = iconaScelta
         s.cartella = cartellaScelta
+        Preferenze.applica(&s)
         guard s.muri.count >= 3 else {
             avviso = L("Ho visto poche pareti. Riprova facendo il giro completo della stanza.")
             return
@@ -1039,7 +1070,7 @@ struct StanzaAMano: View {
     }
     @State private var larghezza = ""
     @State private var lunghezza = ""
-    @State private var altezza = "2,70"
+    @State private var altezza = Formato.metri(Preferenze.altezzaStanza)
 
     private var misure: (Double, Double, Double)? {
         guard let l = Formato.numero(larghezza), let p = Formato.numero(lunghezza), let h = Formato.numero(altezza),

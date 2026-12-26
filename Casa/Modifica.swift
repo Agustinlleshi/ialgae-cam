@@ -355,10 +355,10 @@ struct ModificaView: View {
             } else if let m = muro(at: q, tolleranza: t) {
                 ricorda()
                 let lungo = (q - m.a).scalare(m.direzione)
-                let w = min(0.80, m.lunghezza)
+                let w = min(Preferenze.portaLarghezza, m.lunghezza)
                 let pos = max(w / 2, min(m.lunghezza - w / 2, lungo))
                 let nuova = Apertura(tipo: .porta, centro: m.a + m.direzione * pos, direzione: m.direzione,
-                                     larghezza: w, altezza: min(2.10, m.altezza), muro: m.id)
+                                     larghezza: w, altezza: min(Preferenze.portaAltezza, m.altezza), muro: m.id)
                 bozza.aperture.append(nuova)
                 scelto = nuova.id
                 foglioApertura = IDScelto(id: nuova.id)

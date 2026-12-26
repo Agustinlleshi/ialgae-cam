@@ -290,6 +290,10 @@ enum Esporta {
                         Punto(x: minX, y: minY - 1.2), altezza: 0.12, "TESTI")
         d.testoSinistra(L("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico."),
                         Punto(x: minX, y: minY - 1.42), altezza: 0.08, "TESTI")
+        for (i, riga) in Preferenze.righe.enumerated() {
+            d.testoSinistra(i == 0 ? L("Rilevato da") + ": " + riga : riga,
+                            Punto(x: minX, y: minY - 1.64 - Double(i) * 0.16), altezza: 0.09, "TESTI")
+        }
 
         return d.dati()
     }

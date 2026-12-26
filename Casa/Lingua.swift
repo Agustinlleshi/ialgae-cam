@@ -16,6 +16,11 @@ enum Lingua {
     /// Inglese e irlandese usano il punto, le altre lingue la virgola.
     static var separatore: String { ["en", "ga"].contains(codice) ? "." : "," }
     static var locale: Locale { Locale(identifier: codice) }
+    static var nomeLingua: String {
+        ["it": "Italiano", "en": "English", "fr": "Français", "de": "Deutsch", "es": "Español", "sq": "Shqip",
+         "nl": "Nederlands", "pl": "Polski", "fi": "Suomi", "sv": "Svenska", "nb": "Norsk", "hu": "Magyar",
+         "ga": "Gaeilge", "is": "Íslenska"][codice] ?? codice
+    }
     /// Polacco e ungherese hanno lettere che servono la tabella 1250 nel DXF.
     static var dxf1250: Bool { ["pl", "hu"].contains(codice) }
 

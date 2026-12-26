@@ -391,6 +391,33 @@ final class Archivio: ObservableObject {
         salvaCartelle()
     }
 
+    // MARK: Copia di sicurezza
+
+    private struct Copia: Codable {
+        var app = "iAlgae Cam"
+        var stanze: [Stanza]
+        var cartelle: [Cartella]
+    }
+
+    func copiaDati() throws -> Data {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted]
+        return try e.encode(Copia(stanze: stanze, cartelle: cartelle))
+    }
+
+    /// Aggiunge i disegni e le cartelle della copia che non ci sono già. Restituisce quanti disegni ha aggiunto.
+    func ripristina(_ dati: Data) -> Int? {
+        guard let c = try? JSONDecoder().decode(Copia.self, from: dati), c.app == "iAlgae Cam" else { return nil }
+        let cartelleNuove = c.cartelle.filter { n in !cartelle.contains { $0.id == n.id } }
+        let stanzeNuove = c.stanze.filter { n in !stanze.contains { $0.id == n.id } }
+            .map { s -> Stanza in var x = s; x.haModello3D = false; return x }
+        cartelle.append(contentsOf: cartelleNuove)
+        stanze.insert(contentsOf: stanzeNuove, at: 0)
+        salva()
+        salvaCartelle()
+        return stanzeNuove.count
+    }
+
     func sposta(_ stanza: UUID, in cartella: UUID?) {
         guard let i = stanze.firstIndex(where: { $0.id == stanza }) else { return }
         stanze[i].cartella = cartella

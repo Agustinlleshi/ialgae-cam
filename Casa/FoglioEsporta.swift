@@ -179,13 +179,30 @@ struct FoglioPDF: View {
             }
             Rectangle().fill(Stile.bordo).frame(height: 1).padding(.vertical, 12)
 
-            Text(stanza.nome)
-                .font(Stile.carattere(20, .forte))
-                .foregroundColor(Stile.navy)
-            Text("\(Formato.area(stanza.area)) m² · \(L("altezza")) \(Formato.metri(stanza.altezza)) m")
-                .font(Stile.carattere(10))
-                .foregroundColor(Stile.grigioTesto)
-                .padding(.top, 2)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(stanza.nome)
+                        .font(Stile.carattere(20, .forte))
+                        .foregroundColor(Stile.navy)
+                    Text("\(Formato.area(stanza.area)) m² · \(L("altezza")) \(Formato.metri(stanza.altezza)) m")
+                        .font(Stile.carattere(10))
+                        .foregroundColor(Stile.grigioTesto)
+                    // chi ha fatto il rilievo (dalle Impostazioni)
+                    ForEach(Array(Preferenze.righe.enumerated()), id: \.offset) { i, riga in
+                        Text(i == 0 ? L("Rilevato da") + ": " + riga : riga)
+                            .font(Stile.carattere(9, i == 0 ? .medio : .normale))
+                            .foregroundColor(Stile.navy)
+                            .padding(.top, i == 0 ? 6 : 0)
+                    }
+                }
+                Spacer()
+                if let logo = Preferenze.logo {
+                    Image(uiImage: logo)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 120, maxHeight: 48, alignment: .topTrailing)
+                }
+            }
 
             Pianta(stanza: stanza)
                 .frame(height: 360)
