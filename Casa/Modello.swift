@@ -402,12 +402,16 @@ final class Archivio: ObservableObject {
     func copiaDati() throws -> Data {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted]
+        // date in millisecondi: la stessa copia si apre anche nella versione online
+        e.dateEncodingStrategy = .millisecondsSince1970
         return try e.encode(Copia(stanze: stanze, cartelle: cartelle))
     }
 
     /// Aggiunge i disegni e le cartelle della copia che non ci sono già. Restituisce quanti disegni ha aggiunto.
     func ripristina(_ dati: Data) -> Int? {
-        guard let c = try? JSONDecoder().decode(Copia.self, from: dati), c.app == "iAlgae Cam" else { return nil }
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .millisecondsSince1970
+        guard let c = try? d.decode(Copia.self, from: dati), c.app == "iAlgae Cam" else { return nil }
         let cartelleNuove = c.cartelle.filter { n in !cartelle.contains { $0.id == n.id } }
         let stanzeNuove = c.stanze.filter { n in !stanze.contains { $0.id == n.id } }
             .map { s -> Stanza in var x = s; x.haModello3D = false; return x }
