@@ -4,6 +4,23 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>it</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>it</string>
+		<string>en</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>es</string>
+		<string>sq</string>
+		<string>nl</string>
+		<string>pl</string>
+		<string>fi</string>
+		<string>sv</string>
+		<string>nb</string>
+		<string>hu</string>
+		<string>ga</string>
+		<string>is</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>iAlgae Cam</string>
 	<key>CFBundleExecutable</key>

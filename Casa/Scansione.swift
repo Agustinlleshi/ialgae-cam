@@ -33,7 +33,7 @@ struct ScansioneView: View {
                         if controllo.segna(tipo, at: punto) {
                             mostra("\(tipo.nome) segnato")
                         } else {
-                            mostra("Non trovo una superficie lì. Avvicinati e riprova.")
+                            mostra(L("Non trovo una superficie lì. Avvicinati e riprova."))
                         }
                     }
             }
@@ -45,11 +45,11 @@ struct ScansioneView: View {
                         finito(nil, [])
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(inElaborazione ? "Sto preparando il disegno" : "Muoviti piano lungo le pareti")
+                        Text(inElaborazione ? L("Sto preparando il disegno") : L("Muoviti piano lungo le pareti"))
                             .font(Stile.carattere(15, .medio))
                         Text(inElaborazione
-                             ? "Ci vuole qualche secondo."
-                             : "Inquadra anche porte e finestre. Le linee bianche sono quello che ho già misurato.")
+                             ? L("Ci vuole qualche secondo.")
+                             : L("Inquadra anche porte e finestre. Le linee bianche sono quello che ho già misurato."))
                             .font(Stile.carattere(13))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -64,7 +64,7 @@ struct ScansioneView: View {
                             segnaAperto.toggle()
                             if !segnaAperto { tipoScelto = nil }
                         } label: {
-                            Label(segnaAperto ? "Chiudi impianti" : "Segna impianti",
+                            Label(segnaAperto ? L("Chiudi impianti") : L("Segna impianti"),
                                   systemImage: segnaAperto ? "xmark.circle.fill" : "mappin.and.ellipse")
                                 .font(Stile.carattere(14, .medio))
                                 .foregroundColor(segnaAperto ? .white : Stile.navy)
@@ -74,7 +74,7 @@ struct ScansioneView: View {
                         }
                         Spacer()
                         if !controllo.segni.isEmpty {
-                            Text(controllo.segni.count == 1 ? "1 impianto" : "\(controllo.segni.count) impianti")
+                            Text(controllo.segni.count == 1 ? L("1 impianto") : L("{n} impianti", ["n": controllo.segni.count]))
                                 .font(Stile.carattere(13, .medio))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 12)
@@ -100,7 +100,7 @@ struct ScansioneView: View {
                 }
                 Spacer()
                 if segnaAperto && !inElaborazione { pannelloImpianti }
-                Button(inElaborazione ? "Attendi…" : "Fine") {
+                Button(inElaborazione ? L("Attendi…") : L("Fine")) {
                     inElaborazione = true
                     controllo.ferma()
                 }
@@ -119,14 +119,14 @@ struct ScansioneView: View {
     private var pannelloImpianti: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(tipoScelto == nil ? "Cosa segni? Poi tocca il punto sullo schermo." : "Fermati e tocca dove c'è: \(tipoScelto!.nome.lowercased())")
+                Text(tipoScelto == nil ? L("Cosa segni? Poi tocca il punto sullo schermo.") : L("Fermati e tocca dove c'è: {tipo}", ["tipo": tipoScelto!.nome.lowercased()]))
                     .font(Stile.carattere(13, .medio))
                     .foregroundColor(.white)
                 Spacer()
                 if !controllo.segni.isEmpty {
-                    Button("Togli l'ultimo") {
+                    Button(L("Togli l'ultimo")) {
                         controllo.segni.removeLast()
-                        mostra("Ultimo impianto tolto")
+                        mostra(L("Ultimo impianto tolto"))
                     }
                     .font(Stile.carattere(13, .medio))
                     .foregroundColor(Color(esadecimale: 0x64C3CF))
@@ -211,7 +211,7 @@ final class ControlloScansione: NSObject, ObservableObject, RoomCaptureViewDeleg
         let fallita = error != nil && processedResult.walls.isEmpty
         Task { @MainActor in
             if fallita {
-                self.errore = "Non sono riuscito a misurare la stanza. Riprova con più luce."
+                self.errore = L("Non sono riuscito a misurare la stanza. Riprova con più luce.")
             } else {
                 self.risultato = processedResult
             }

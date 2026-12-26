@@ -16,18 +16,18 @@ enum TipoFile: String, CaseIterable, Identifiable {
     }
     var titolo: String {
         switch self {
-        case .pdf: return "PDF da stampare"
-        case .dxf: return "Disegno CAD"
-        case .modello3D: return "Modello 3D"
-        case .excel: return "Tabella Excel"
+        case .pdf: return L("PDF da stampare")
+        case .dxf: return L("Disegno CAD")
+        case .modello3D: return L("Modello 3D")
+        case .excel: return L("Tabella Excel")
         }
     }
     var spiegazione: String {
         switch self {
-        case .pdf: return "Pianta con le quote e tabella delle misure"
-        case .dxf: return "Si apre in AutoCAD, BricsCAD, ArchiCAD"
-        case .modello3D: return "OBJ per il PC, USDZ per iPhone e Mac"
-        case .excel: return "Tutte le misure, una riga per elemento"
+        case .pdf: return L("Pianta con le quote e tabella delle misure")
+        case .dxf: return L("Si apre in AutoCAD, BricsCAD, ArchiCAD")
+        case .modello3D: return L("OBJ per il PC, USDZ per iPhone e Mac")
+        case .excel: return L("Tutte le misure, una riga per elemento")
         }
     }
     var colore: Color {
@@ -71,7 +71,7 @@ enum Esporta {
             elenco.append(url)
         }
         if tipi.contains(.excel) {
-            let url = dir.appendingPathComponent("\(nome) misure.csv")
+            let url = dir.appendingPathComponent("\(nome) \(L("misure")).csv")
             try testoCSV(s).data(using: .utf8)!.write(to: url, options: .atomic)
             elenco.append(url)
         }
@@ -137,21 +137,21 @@ enum Esporta {
     static func nomeFile(_ nome: String) -> String {
         let vietati = CharacterSet(charactersIn: "/\\:?%*|\"<>")
         let pulito = nome.components(separatedBy: vietati).joined(separator: "-").trimmingCharacters(in: .whitespaces)
-        return pulito.isEmpty ? "Stanza" : pulito
+        return pulito.isEmpty ? L("Stanza") : pulito
     }
 
     // MARK: - CSV (si apre con Excel: separatore ; e virgola per i decimali)
 
     static func testoCSV(_ s: Stanza) -> String {
         var r: [String] = []
-        r.append("Stanza;\(s.nome)")
-        r.append("Superficie (m²);\(Formato.metri(s.area))")
-        r.append("Altezza media (m);\(Formato.metri(s.altezza))")
+        r.append("\(L("Stanza"));\(s.nome)")
+        r.append("\(L("Superficie (m²)"));\(Formato.metri(s.area))")
+        r.append("\(L("Altezza media (m)"));\(Formato.metri(s.altezza))")
         r.append("")
-        r.append("Elemento;Larghezza (m);Altezza (m);Spessore muro (cm);Davanzale (m)")
+        r.append([L("Elemento"), L("Larghezza (m)"), L("Altezza (m)"), L("Spessore muro") + " (cm)", L("Davanzale (m)")].joined(separator: ";"))
         for (i, m) in s.muri.enumerated() {
             let sp = m.spessore > 0 ? Formato.cm(m.spessore) : ""
-            r.append("Parete \(i + 1);\(Formato.metri(m.lunghezza));\(Formato.metri(m.altezza));\(sp);")
+            r.append("\(L("Parete {n}", ["n": i + 1]));\(Formato.metri(m.lunghezza));\(Formato.metri(m.altezza));\(sp);")
         }
         var conta: [TipoApertura: Int] = [:]
         for ap in s.aperture {
@@ -161,17 +161,17 @@ enum Esporta {
             r.append("\(ap.tipo.nome) \(conta[ap.tipo]!);\(Formato.metri(ap.larghezza));\(Formato.metri(ap.altezza));\(sp);\(dav)")
         }
         for (i, p) in s.elencoPilastri.enumerated() {
-            r.append("Pilastro \(i + 1);\(Formato.metri(p.larghezza));\(Formato.metri(s.altezza));;")
+            r.append("\(L("Pilastro")) \(i + 1);\(Formato.metri(p.larghezza));\(Formato.metri(s.altezza));;")
         }
         if !s.elencoImpianti.isEmpty {
             r.append("")
-            r.append("Impianto;X (m);Y (m);Altezza da terra (m);")
+            r.append("\(L("Impianto"));X (m);Y (m);\(L("Altezza da terra (m)"));")
             for imp in s.elencoImpianti {
                 r.append("\(imp.tipo.nome);\(Formato.metri(imp.punto.x));\(Formato.metri(imp.punto.y));\(Formato.metri(imp.quota));")
             }
         }
         r.append("")
-        r.append("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.")
+        r.append(L("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico."))
         r.append("iAlgae Cam")
         return "\u{FEFF}" + r.joined(separator: "\r\n") + "\r\n"
     }
@@ -286,9 +286,9 @@ enum Esporta {
         let df = DateFormatter()
         df.locale = Locale(identifier: "it_IT")
         df.dateFormat = "d MMMM yyyy"
-        d.testoSinistra("iAlgae Cam - \(s.nome) - rilievo del \(df.string(from: s.data)) - misure in metri",
+        d.testoSinistra("iAlgae Cam - \(s.nome) - \(L("Rilievo del {data}", ["data": df.string(from: s.data)])) - \(L("misure in metri"))",
                         Punto(x: minX, y: minY - 1.2), altezza: 0.12, "TESTI")
-        d.testoSinistra("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.",
+        d.testoSinistra(L("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico."),
                         Punto(x: minX, y: minY - 1.42), altezza: 0.08, "TESTI")
 
         return d.dati()
@@ -348,7 +348,7 @@ struct DXF {
         // intestazione
         w(0, "SECTION"); w(2, "HEADER")
         w(9, "$ACADVER"); w(1, "AC1009")
-        w(9, "$DWGCODEPAGE"); w(3, "ANSI_1252")
+        w(9, "$DWGCODEPAGE"); w(3, Lingua.dxf1250 ? "ANSI_1250" : "ANSI_1252")
         w(9, "$INSUNITS"); w(70, "6")
         w(0, "ENDSEC")
         // tipi di linea e layer
@@ -370,6 +370,6 @@ struct DXF {
         w(0, "ENDSEC")
         w(0, "EOF")
         let testo = r.joined(separator: "\r\n") + "\r\n"
-        return testo.data(using: .windowsCP1252, allowLossyConversion: true) ?? Data(testo.utf8)
+        return testo.data(using: Lingua.dxf1250 ? .windowsCP1250 : .windowsCP1252, allowLossyConversion: true) ?? Data(testo.utf8)
     }
 }

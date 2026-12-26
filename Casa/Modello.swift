@@ -41,9 +41,9 @@ enum TipoApertura: String, Codable {
 
     var nome: String {
         switch self {
-        case .porta: return "Porta"
-        case .finestra: return "Finestra"
-        case .varco: return "Passaggio"
+        case .porta: return L("Porta")
+        case .finestra: return L("Finestra")
+        case .varco: return L("Passaggio")
         }
     }
 }
@@ -77,24 +77,24 @@ enum ModoPorta: String, Codable, CaseIterable, Identifiable {
 
     var nome: String {
         switch self {
-        case .battenteSinistra: return "Battente a sinistra"
-        case .battenteDestra: return "Battente a destra"
-        case .doppiaAnta: return "Doppia anta"
-        case .scorrevole: return "Scorrevole"
-        case .scomparsa: return "A scomparsa"
-        case .basculante: return "Basculante"
-        case .serranda: return "Serranda o tapparella"
+        case .battenteSinistra: return L("Battente a sinistra")
+        case .battenteDestra: return L("Battente a destra")
+        case .doppiaAnta: return L("Doppia anta")
+        case .scorrevole: return L("Scorrevole")
+        case .scomparsa: return L("A scomparsa")
+        case .basculante: return L("Basculante")
+        case .serranda: return L("Serranda o tapparella")
         }
     }
     var breve: String {
         switch self {
-        case .battenteSinistra: return "anta sx"
-        case .battenteDestra: return "anta dx"
-        case .doppiaAnta: return "doppia anta"
-        case .scorrevole: return "scorrevole"
-        case .scomparsa: return "a scomparsa"
-        case .basculante: return "basculante"
-        case .serranda: return "serranda"
+        case .battenteSinistra: return L("anta sx")
+        case .battenteDestra: return L("anta dx")
+        case .doppiaAnta: return L("doppia anta")
+        case .scorrevole: return L("scorrevole")
+        case .scomparsa: return L("a scomparsa")
+        case .basculante: return L("basculante")
+        case .serranda: return L("serranda")
         }
     }
     /// Le porte che girano su un cardine (hanno il verso dentro/fuori).
@@ -104,7 +104,7 @@ enum ModoPorta: String, Codable, CaseIterable, Identifiable {
 enum VersoPorta: String, Codable, CaseIterable, Identifiable {
     case dentro, fuori
     var id: String { rawValue }
-    var nome: String { self == .dentro ? "Si apre verso dentro" : "Si apre verso fuori" }
+    var nome: String { self == .dentro ? L("Verso dentro") : L("Verso fuori") }
 }
 
 /// Impianti segnati sul disegno.
@@ -114,23 +114,27 @@ enum TipoImpianto: String, Codable, CaseIterable, Identifiable {
 
     var nome: String {
         switch self {
-        case .presa: return "Presa"
-        case .interruttore: return "Interruttore"
-        case .luceSoffitto: return "Luce a soffitto"
-        case .luceParete: return "Luce a parete"
-        case .lavandino: return "Lavandino"
-        case .doccia: return "Doccia"
-        case .vasca: return "Vasca"
-        case .wc: return "WC"
-        case .lavatrice: return "Lavatrice"
-        case .acqua: return "Attacco acqua"
-        case .scarico: return "Scarico"
-        case .gas: return "Gas"
-        case .reteTV: return "Rete o TV"
+        case .presa: return L("Presa")
+        case .interruttore: return L("Interruttore")
+        case .luceSoffitto: return L("Luce a soffitto")
+        case .luceParete: return L("Luce a parete")
+        case .lavandino: return L("Lavandino")
+        case .doccia: return L("Doccia")
+        case .vasca: return L("Vasca")
+        case .wc: return L("WC")
+        case .lavatrice: return L("Lavatrice")
+        case .acqua: return L("Attacco acqua")
+        case .scarico: return L("Scarico")
+        case .gas: return L("Gas")
+        case .reteTV: return L("Rete o TV")
         }
     }
     /// Sigla corta per il DXF e la tabella.
+    /// Sigla per il disegno e il DXF: in italiano quelle di sempre, nelle altre lingue dal nome tradotto.
     var sigla: String {
+        Lingua.codice == "it" ? siglaItaliana : Lingua.sigla(nome)
+    }
+    private var siglaItaliana: String {
         switch self {
         case .presa: return "P"
         case .interruttore: return "I"
@@ -139,7 +143,7 @@ enum TipoImpianto: String, Codable, CaseIterable, Identifiable {
         case .lavandino: return "LAV"
         case .doccia: return "DOC"
         case .vasca: return "VAS"
-        case .wc: return "WC"
+        case .wc: return L("WC")
         case .lavatrice: return "LVT"
         case .acqua: return "H2O"
         case .scarico: return "SC"
@@ -261,10 +265,10 @@ struct Stanza: Codable, Identifiable, Hashable {
         var parti = ["\(Formato.area(area)) m²", "h \(Formato.metri(altezza))"]
         var cose: [String] = []
         let p = porte.count, f = finestre.count
-        if p > 0 { cose.append(p == 1 ? "1 porta" : "\(p) porte") }
-        if f > 0 { cose.append(f == 1 ? "1 finestra" : "\(f) finestre") }
+        if p > 0 { cose.append(p == 1 ? L("1 porta") : "\(p) porte") }
+        if f > 0 { cose.append(f == 1 ? L("1 finestra") : "\(f) finestre") }
         let i = elencoImpianti.count
-        if i > 0 { cose.append(i == 1 ? "1 impianto" : "\(i) impianti") }
+        if i > 0 { cose.append(i == 1 ? L("1 impianto") : "\(i) impianti") }
         if !cose.isEmpty { parti.append(cose.joined(separator: ", ")) }
         return parti.joined(separator: " · ")
     }
@@ -276,14 +280,14 @@ struct Ambiente: Identifiable, Hashable {
     let nome: String
     let icona: String
 
-    static let altro = Ambiente(id: "altro", nome: "Altro ambiente", icona: "plus.square.dashed")
+    static let altro = Ambiente(id: "altro", nome: L("Altro ambiente"), icona: "plus.square.dashed")
     static let tutti: [Ambiente] = [
-        Ambiente(id: "camera", nome: "Camera", icona: "bed.double"),
-        Ambiente(id: "soggiorno", nome: "Soggiorno", icona: "sofa"),
-        Ambiente(id: "cucina", nome: "Cucina", icona: "fork.knife"),
-        Ambiente(id: "bagno", nome: "Bagno", icona: "shower"),
-        Ambiente(id: "capannone", nome: "Capannone", icona: "building.2"),
-        Ambiente(id: "magazzino", nome: "Magazzino", icona: "shippingbox"),
+        Ambiente(id: "camera", nome: L("Camera"), icona: "bed.double"),
+        Ambiente(id: "soggiorno", nome: L("Soggiorno"), icona: "sofa"),
+        Ambiente(id: "cucina", nome: L("Cucina"), icona: "fork.knife"),
+        Ambiente(id: "bagno", nome: L("Bagno"), icona: "shower"),
+        Ambiente(id: "capannone", nome: L("Capannone"), icona: "building.2"),
+        Ambiente(id: "magazzino", nome: L("Magazzino"), icona: "shippingbox"),
         Ambiente.altro
     ]
 }
@@ -291,11 +295,11 @@ struct Ambiente: Identifiable, Hashable {
 enum Formato {
     /// 3.354 -> "3,35"
     static func metri(_ v: Double) -> String {
-        String(format: "%.2f", v).replacingOccurrences(of: ".", with: ",")
+        String(format: "%.2f", v).replacingOccurrences(of: ".", with: Lingua.separatore)
     }
     /// 18.13 -> "18,1"
     static func area(_ v: Double) -> String {
-        String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
+        String(format: "%.1f", v).replacingOccurrences(of: ".", with: Lingua.separatore)
     }
     /// 0.301 -> "30"
     static func cm(_ v: Double) -> String { String(Int((v * 100).rounded())) }
@@ -395,7 +399,7 @@ final class Archivio: ObservableObject {
 
     func stanza(_ id: UUID) -> Stanza? { stanze.first { $0.id == id } }
 
-    /// "Camera", e se c'è già "Camera 2", "Camera 3"...
+    /// L("Camera"), e se c'è già "Camera 2", "Camera 3"...
     func nomeLibero(_ base: String) -> String {
         let usati = Set(stanze.map(\.nome))
         if !usati.contains(base) { return base }

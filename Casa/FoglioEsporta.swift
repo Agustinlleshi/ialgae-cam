@@ -16,11 +16,11 @@ struct FoglioEsporta: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 9) {
-                Text("Esporta \(stanza.nome)")
+                Text(L("Esporta {nome}", ["nome": stanza.nome]))
                     .font(Stile.carattere(22, .forte))
                     .foregroundColor(Stile.navy)
                     .padding(.top, 22)
-                Text("Scegli i file. Li mandi per mail, WhatsApp o AirDrop, oppure li salvi in File.")
+                Text(L("Scegli i file. Li mandi per mail, WhatsApp o AirDrop, oppure li salvi in File."))
                     .font(Stile.carattere(14))
                     .foregroundColor(Stile.grigioTesto)
                     .lineSpacing(2)
@@ -30,14 +30,14 @@ struct FoglioEsporta: View {
                     riga(tipo)
                 }
 
-                Button(scelti.count == 1 ? "Condividi il file" : "Condividi i file") { condividi() }
+                Button(scelti.count == 1 ? L("Condividi il file") : L("Condividi i file")) { condividi() }
                     .buttonStyle(BottoneBlu())
                     .disabled(scelti.isEmpty)
                     .opacity(scelti.isEmpty ? 0.5 : 1)
                     .padding(.top, 8)
-                Button("Tutto in un file ZIP") { zip() }
+                Button(L("Tutto in un file ZIP")) { zip() }
                     .buttonStyle(BottoneGrigio())
-                Text("Per la mail lo ZIP è il più sicuro: un solo allegato con dentro tutto.")
+                Text(L("Per la mail lo ZIP è il più sicuro: un solo allegato con dentro tutto."))
                     .font(Stile.carattere(12))
                     .foregroundColor(Stile.grigioTesto)
                     .frame(maxWidth: .infinity)
@@ -53,7 +53,7 @@ struct FoglioEsporta: View {
         .sheet(item: $condivisione) { pacchetto in
             Condividi(elementi: pacchetto.file)
         }
-        .alert("Attenzione", isPresented: Binding(get: { errore != nil }, set: { if !$0 { errore = nil } })) {
+        .alert(L("Attenzione"), isPresented: Binding(get: { errore != nil }, set: { if !$0 { errore = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errore ?? "")
@@ -104,7 +104,7 @@ struct FoglioEsporta: View {
         do {
             condivisione = FileDaMandare(file: try Esporta.file(per: stanza, tipi: scelti))
         } catch {
-            errore = "Non sono riuscito a creare i file. Riprova."
+            errore = L("Non sono riuscito a creare i file. Riprova.")
         }
     }
 
@@ -112,7 +112,7 @@ struct FoglioEsporta: View {
         do {
             condivisione = FileDaMandare(file: [try Esporta.zip(per: stanza)])
         } catch {
-            errore = "Non sono riuscito a creare lo ZIP. Prova a condividere i file."
+            errore = L("Non sono riuscito a creare lo ZIP. Prova a condividere i file.")
         }
     }
 }
@@ -123,7 +123,7 @@ struct FoglioPDF: View {
 
     private var data: String {
         let df = DateFormatter()
-        df.locale = Locale(identifier: "it_IT")
+        df.locale = Lingua.locale
         df.dateFormat = "d MMMM yyyy"
         return df.string(from: stanza.data)
     }
@@ -139,25 +139,25 @@ struct FoglioPDF: View {
     private var righe: [Riga] {
         var r: [Riga] = []
         for (i, m) in stanza.muri.enumerated() {
-            r.append(Riga(nome: "Parete \(i + 1)", larghezza: "\(Formato.metri(m.lunghezza)) m",
+            r.append(Riga(nome: L("Parete {n}", ["n": i + 1]), larghezza: "\(Formato.metri(m.lunghezza)) m",
                           altezza: "\(Formato.metri(m.altezza)) m",
-                          note: m.spessore > 0 ? "muro \(Formato.cm(m.spessore)) cm" : ""))
+                          note: m.spessore > 0 ? L("muro {n} cm", ["n": Formato.cm(m.spessore)]) : ""))
         }
         var conta: [TipoApertura: Int] = [:]
         for ap in stanza.aperture {
             conta[ap.tipo, default: 0] += 1
             r.append(Riga(nome: "\(ap.tipo.nome) \(conta[ap.tipo]!)", larghezza: "\(Formato.cm(ap.larghezza)) cm",
                           altezza: "\(Formato.cm(ap.altezza)) cm",
-                          note: ap.tipo == .finestra ? "davanzale \(Formato.cm(ap.davanzale)) cm"
+                          note: ap.tipo == .finestra ? L("davanzale {n} cm da terra", ["n": Formato.cm(ap.davanzale)])
                             : (ap.tipo == .porta ? ap.modoPorta.nome.lowercased() : "")))
         }
         for (i, p) in stanza.elencoPilastri.enumerated() {
-            r.append(Riga(nome: "Pilastro \(i + 1)", larghezza: "\(Formato.cm(p.larghezza)) cm",
-                          altezza: "\(Formato.metri(stanza.altezza)) m", note: "profondità \(Formato.cm(p.profondita)) cm"))
+            r.append(Riga(nome: "\(L("Pilastro")) \(i + 1)", larghezza: "\(Formato.cm(p.larghezza)) cm",
+                          altezza: "\(Formato.metri(stanza.altezza)) m", note: L("profondità {n} cm", ["n": Formato.cm(p.profondita)])))
         }
         for imp in stanza.elencoImpianti {
-            r.append(Riga(nome: imp.tipo.nome, larghezza: "", altezza: imp.tipo == .luceSoffitto ? "soffitto" : "h \(Formato.cm(imp.quota)) cm",
-                          note: "impianto"))
+            r.append(Riga(nome: imp.tipo.nome, larghezza: "", altezza: imp.tipo == .luceSoffitto ? L("soffitto") : "h \(Formato.cm(imp.quota)) cm",
+                          note: L("impianto")))
         }
         return r
     }
@@ -173,7 +173,7 @@ struct FoglioPDF: View {
                     .padding(.horizontal, 6).padding(.vertical, 3)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color(esadecimale: 0xE3F2FD)))
                 Spacer()
-                Text("Rilievo del \(data)")
+                Text(L("Rilievo del {data}", ["data": data]))
                     .font(Stile.carattere(9))
                     .foregroundColor(Stile.grigioTesto)
             }
@@ -182,7 +182,7 @@ struct FoglioPDF: View {
             Text(stanza.nome)
                 .font(Stile.carattere(20, .forte))
                 .foregroundColor(Stile.navy)
-            Text("\(Formato.area(stanza.area)) m² · altezza \(Formato.metri(stanza.altezza)) m")
+            Text("\(Formato.area(stanza.area)) m² · \(L("altezza")) \(Formato.metri(stanza.altezza)) m")
                 .font(Stile.carattere(10))
                 .foregroundColor(Stile.grigioTesto)
                 .padding(.top, 2)
@@ -193,14 +193,14 @@ struct FoglioPDF: View {
                 .padding(.vertical, 10)
 
             VStack(spacing: 0) {
-                rigaTabella("Elemento", "Larghezza", "Altezza", "Note", intestazione: true)
+                rigaTabella(L("Elemento"), L("Larghezza"), L("Altezza"), L("Note"), intestazione: true)
                 ForEach(righe.prefix(24)) { r in
                     rigaTabella(r.nome, r.larghezza, r.altezza, r.note, intestazione: false)
                 }
             }
 
             Spacer(minLength: 8)
-            Text("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico.")
+            Text(L("Rilievo veloce fatto con il telefono: per un progetto le misure le controlla il tecnico."))
                 .font(Stile.carattere(8.5))
                 .foregroundColor(Stile.grigioTesto)
             Text("iAlgae Cam · ialgae.com")

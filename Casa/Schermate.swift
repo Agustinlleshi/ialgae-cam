@@ -25,7 +25,7 @@ struct Home: View {
     @State private var metro = false
     @State private var senzaLidar = false
     @State private var avviso: String?
-    @State private var nomeScelto = "Stanza"
+    @State private var nomeScelto = L("Stanza")
     @State private var iconaScelta: String?
     @State private var cartellaScelta: UUID?
 
@@ -57,7 +57,7 @@ struct Home: View {
                         .foregroundColor(Stile.navy)
                         .multilineTextAlignment(.center)
                         .padding(.top, 40)
-                    Text("Casa, capannone o magazzino: misuri con il telefono e hai il disegno con tutte le quote.")
+                    Text(L("Casa, capannone o magazzino: misuri con il telefono e hai il disegno con tutte le quote."))
                         .font(Stile.carattere(15))
                         .foregroundColor(Stile.grigioTesto)
                         .multilineTextAlignment(.center)
@@ -66,7 +66,7 @@ struct Home: View {
                         .padding(.top, 6)
                         .padding(.bottom, 26)
                     sezioni
-                    Text("Le misure sono un rilievo veloce: per un progetto le controlla il tecnico.")
+                    Text(L("Le misure sono un rilievo veloce: per un progetto le controlla il tecnico."))
                         .font(Stile.carattere(12))
                         .foregroundColor(Stile.grigioTesto)
                         .multilineTextAlignment(.center)
@@ -105,16 +105,16 @@ struct Home: View {
             }
         }
         .fullScreenCover(isPresented: $metro) {
-            MetroView(titolo: "Metro",
-                      spiegazione: "Punta il cerchio su un punto e tocca Segna. Poi sul secondo punto.")
+            MetroView(titolo: L("Metro"),
+                      spiegazione: L("Punta il cerchio su un punto e tocca Segna. Poi sul secondo punto."))
         }
-        .alert("Serve un iPhone con LiDAR", isPresented: $senzaLidar) {
-            Button("Scrivi le misure") { percorso.append(.ambienti(.aMano, nil)) }
-            Button("Va bene", role: .cancel) {}
+        .alert(L("Serve un iPhone con LiDAR"), isPresented: $senzaLidar) {
+            Button(L("Scrivi le misure")) { percorso.append(.ambienti(.aMano, nil)) }
+            Button(L("Va bene"), role: .cancel) {}
         } message: {
-            Text("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono puoi scrivere le misure prese con il metro dell'app o con un metro laser.")
+            Text(L("Il giro con il telefono funziona sugli iPhone Pro e iPad Pro con LiDAR. Su questo telefono puoi scrivere le misure prese con il metro dell'app o con un metro laser."))
         }
-        .alert("Attenzione", isPresented: Binding(get: { avviso != nil }, set: { if !$0 { avviso = nil } })) {
+        .alert(L("Attenzione"), isPresented: Binding(get: { avviso != nil }, set: { if !$0 { avviso = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(avviso ?? "")
@@ -133,17 +133,17 @@ struct Home: View {
     private var saluto: String {
         let ora = Calendar.current.component(.hour, from: Date())
         switch ora {
-        case 5..<13: return "Buongiorno, benvenuto 👋"
-        case 13..<18: return "Buon pomeriggio, benvenuto 👋"
-        default: return "Buonasera, benvenuto 👋"
+        case 5..<13: return L("Buongiorno, benvenuto") + " 👋"
+        case 13..<18: return L("Buon pomeriggio, benvenuto") + " 👋"
+        default: return L("Buonasera, benvenuto") + " 👋"
         }
     }
 
     private var testoDisegni: String {
         switch archivio.stanze.count {
-        case 0: return "Qui trovi quello che misuri"
-        case 1: return "1 ambiente · DXF, Excel e 3D"
-        default: return "\(archivio.stanze.count) ambienti · DXF, Excel e 3D"
+        case 0: return L("Qui trovi quello che misuri")
+        case 1: return L("1 ambiente · PDF, CAD, Excel e 3D")
+        default: return L("{n} ambienti · PDF, CAD, Excel e 3D", ["n": archivio.stanze.count])
         }
     }
 
@@ -156,25 +156,25 @@ struct Home: View {
                     senzaLidar = true
                 }
             } label: {
-                RigaSezione(icona: "viewfinder", titolo: "Misura con il telefono",
-                            testo: "Fai il giro: pareti, porte e finestre", principale: true)
+                RigaSezione(icona: "viewfinder", titolo: L("Misura con il telefono"),
+                            testo: L("Fai il giro: pareti, porte e finestre"), principale: true)
             }
             Button {
                 percorso.append(.ambienti(.aMano, nil))
             } label: {
-                RigaSezione(icona: "square.and.pencil", titolo: "Scrivi le misure",
-                            testo: "Hai già il metro laser? Inserisci i numeri", principale: false)
+                RigaSezione(icona: "square.and.pencil", titolo: L("Scrivi le misure"),
+                            testo: L("Hai il metro laser? Inserisci i numeri"), principale: false)
             }
             Button {
                 metro = true
             } label: {
-                RigaSezione(icona: "ruler", titolo: "Metro",
-                            testo: "Una porta, un muro, una spalletta", principale: false)
+                RigaSezione(icona: "ruler", titolo: L("Metro"),
+                            testo: L("Una porta, un muro, una spalletta"), principale: false)
             }
             Button {
                 percorso.append(.elenco)
             } label: {
-                RigaSezione(icona: "square.split.2x2", titolo: "I miei disegni",
+                RigaSezione(icona: "square.split.2x2", titolo: L("I miei disegni"),
                             testo: testoDisegni, principale: false)
             }
         }
@@ -197,7 +197,7 @@ struct Home: View {
         s.icona = iconaScelta
         s.cartella = cartellaScelta
         guard s.muri.count >= 3 else {
-            avviso = "Ho visto poche pareti. Riprova facendo il giro completo della stanza."
+            avviso = L("Ho visto poche pareti. Riprova facendo il giro completo della stanza.")
             return
         }
         do {
@@ -266,11 +266,11 @@ struct AmbientiView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Cosa misuriamo oggi?")
+                Text(L("Cosa misuriamo oggi?"))
                     .font(Stile.carattere(30, .forte))
                     .foregroundColor(Stile.navy)
                     .padding(.top, 12)
-                Text(modo == .giro ? "Tocca l'ambiente: parte subito il giro." : "Tocca l'ambiente e scrivi le misure.")
+                Text(modo == .giro ? L("Tocca l'ambiente: parte subito il giro.") : L("Tocca l'ambiente e scrivi le misure."))
                     .font(Stile.carattere(15))
                     .foregroundColor(Stile.grigioTesto)
                     .padding(.top, 6)
@@ -287,17 +287,17 @@ struct AmbientiView: View {
                     nomeAltro = ""
                     chiediNome = true
                 } label: {
-                    TesseraAmbiente(icona: Ambiente.altro.icona, nome: Ambiente.altro.nome, nota: "box, cantina, soffitta…")
+                    TesseraAmbiente(icona: Ambiente.altro.icona, nome: Ambiente.altro.nome, nota: L("box, cantina, soffitta…"))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 10)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Come si fa")
+                    Text(L("Come si fa"))
                         .font(Stile.carattere(14, .medio))
                         .foregroundColor(Stile.navy)
                     Text(modo == .giro
-                         ? "Cammina piano lungo le pareti e inquadra anche porte e finestre. Alla fine tocca Fine. Capannoni grandi: fai tutto il perimetro."
-                         : "Scrivi larghezza, lunghezza e altezza prese con il metro dell'app o con un metro laser. Lo spessore dei muri lo aggiungi dopo.")
+                         ? L("Cammina piano lungo le pareti e inquadra anche porte e finestre. Alla fine tocca Fine. Capannoni grandi: fai tutto il perimetro.")
+                         : L("Usa il metro dell'app o un metro laser. Lo spessore dei muri lo aggiungi dopo."))
                         .font(Stile.carattere(13))
                         .foregroundColor(Stile.grigioTesto)
                         .lineSpacing(2)
@@ -312,17 +312,17 @@ struct AmbientiView: View {
             .padding(.bottom, 24)
         }
         .background(Color.white)
-        .navigationTitle(modo == .giro ? "Misura con il telefono" : "Scrivi le misure")
+        .navigationTitle(modo == .giro ? L("Misura con il telefono") : L("Scrivi le misure"))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Altro ambiente", isPresented: $chiediNome) {
-            TextField("Box, cantina, soffitta…", text: $nomeAltro)
-            Button("Continua") {
+        .alert(L("Altro ambiente"), isPresented: $chiediNome) {
+            TextField(L("box, cantina, soffitta…"), text: $nomeAltro)
+            Button(L("Continua")) {
                 let n = nomeAltro.trimmingCharacters(in: .whitespaces)
                 if !n.isEmpty { avvia(n, Ambiente.altro.icona) }
             }
-            Button("Annulla", role: .cancel) {}
+            Button(L("Annulla"), role: .cancel) {}
         } message: {
-            Text("Scrivi il nome: diventa il nome nel disegno.")
+            Text(L("Scrivi il nome: diventa il nome nel disegno."))
         }
     }
 }
@@ -379,14 +379,14 @@ struct ElencoView: View {
                         .background(NavigationLink(value: Destinazione.cartella(c.id)) { EmptyView() }.opacity(0))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) { cartellaDaEliminare = c } label: {
-                                Label("Elimina", systemImage: "trash")
+                                Label(L("Elimina"), systemImage: "trash")
                             }
                             Button {
                                 nomeCartella = c.nome
                                 notaCartella = c.nota
                                 daRinominare = c
                             } label: {
-                                Label("Rinomina", systemImage: "pencil")
+                                Label(L("Rinomina"), systemImage: "pencil")
                             }
                             .tint(Stile.grigioTesto)
                         }
@@ -397,7 +397,7 @@ struct ElencoView: View {
                     notaCartella = ""
                     nuovaCartella = true
                 } label: {
-                    Text("+ Nuova cartella")
+                    Text(L("+ Nuova cartella"))
                         .font(Stile.carattere(15, .medio))
                         .foregroundColor(Stile.blu)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -407,13 +407,13 @@ struct ElencoView: View {
                 .buttonStyle(.plain)
                 .rigaPulita()
             } header: {
-                TitoloElenco(testo: "Cartelle")
+                TitoloElenco(testo: L("Cartelle"))
             }
 
             Section {
                 let sciolte = archivio.stanze(in: nil)
                 if archivio.stanze.isEmpty {
-                    Text("Qui trovi gli ambienti che misuri, con il disegno quotato da mandare in PDF, CAD, Excel e 3D.")
+                    Text(L("Qui trovi gli ambienti che misuri, con il disegno quotato da mandare in PDF, CAD, Excel e 3D."))
                         .font(Stile.carattere(14))
                         .foregroundColor(Stile.grigioTesto)
                         .lineSpacing(3)
@@ -426,35 +426,35 @@ struct ElencoView: View {
                     RigaStanza(stanza: st, elimina: { stanzaDaEliminare = st }, sposta: { stanzaDaSpostare = st })
                 }
                 if !archivio.stanze.isEmpty {
-                    Text("Scorri a sinistra per spostare o eliminare.")
+                    Text(L("Scorri a sinistra per spostare o eliminare."))
                         .font(Stile.carattere(12))
                         .foregroundColor(Stile.grigioTesto)
                         .rigaPulita()
                 }
             } header: {
-                TitoloElenco(testo: archivio.cartelle.isEmpty ? "Disegni" : "Senza cartella")
+                TitoloElenco(testo: archivio.cartelle.isEmpty ? L("Disegni") : L("Senza cartella"))
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color.white)
-        .navigationTitle("I miei disegni")
+        .navigationTitle(L("I miei disegni"))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Nuova cartella", isPresented: $nuovaCartella) {
-            TextField("Cliente e indirizzo", text: $nomeCartella)
-            TextField("Piano o nota (facoltativo)", text: $notaCartella)
-            Button("Crea") {
+        .alert(L("Nuova cartella"), isPresented: $nuovaCartella) {
+            TextField(L("Cliente e indirizzo"), text: $nomeCartella)
+            TextField(L("Piano o nota (facoltativo)"), text: $notaCartella)
+            Button(L("Crea")) {
                 let n = nomeCartella.trimmingCharacters(in: .whitespaces)
                 if !n.isEmpty { archivio.nuovaCartella(n, nota: notaCartella.trimmingCharacters(in: .whitespaces)) }
             }
-            Button("Annulla", role: .cancel) {}
+            Button(L("Annulla"), role: .cancel) {}
         } message: {
-            Text("Per esempio: Rossi - Via Roma 12, Milano. Nella nota puoi scrivere il piano.")
+            Text(L("Per esempio: Rossi - Via Roma 12, Milano. Nella nota puoi scrivere il piano."))
         }
-        .alert("Rinomina cartella", isPresented: Binding(get: { daRinominare != nil }, set: { if !$0 { daRinominare = nil } })) {
-            TextField("Cliente e indirizzo", text: $nomeCartella)
-            TextField("Piano o nota (facoltativo)", text: $notaCartella)
-            Button("Salva") {
+        .alert(L("Rinomina cartella"), isPresented: Binding(get: { daRinominare != nil }, set: { if !$0 { daRinominare = nil } })) {
+            TextField(L("Cliente e indirizzo"), text: $nomeCartella)
+            TextField(L("Piano o nota (facoltativo)"), text: $notaCartella)
+            Button(L("Salva")) {
                 if var c = daRinominare {
                     let n = nomeCartella.trimmingCharacters(in: .whitespaces)
                     if !n.isEmpty { c.nome = n }
@@ -462,7 +462,7 @@ struct ElencoView: View {
                     archivio.aggiornaCartella(c)
                 }
             }
-            Button("Annulla", role: .cancel) {}
+            Button(L("Annulla"), role: .cancel) {}
         }
         .modifier(EliminaCartella(cartella: $cartellaDaEliminare))
         .modifier(AzioniStanza(daEliminare: $stanzaDaEliminare, daSpostare: $stanzaDaSpostare))
@@ -506,7 +506,7 @@ struct RigaCartella: View {
                     .font(Stile.carattere(16, .medio))
                     .foregroundColor(Stile.navy)
                     .lineLimit(2)
-                Text([cartella.nota, quanti == 1 ? "1 disegno" : "\(quanti) disegni"]
+                Text([cartella.nota, quanti == 1 ? L("1 disegno") : L("{n} disegni", ["n": quanti])]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(Stile.carattere(13))
                     .foregroundColor(Stile.grigioTesto)
@@ -534,16 +534,16 @@ struct RigaStanza: View {
             .background(NavigationLink(value: Destinazione.stanza(stanza.id)) { EmptyView() }.opacity(0))
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive, action: elimina) {
-                    Label("Elimina", systemImage: "trash")
+                    Label(L("Elimina"), systemImage: "trash")
                 }
                 Button(action: sposta) {
-                    Label("Sposta", systemImage: "folder")
+                    Label(L("Sposta"), systemImage: "folder")
                 }
                 .tint(Stile.blu)
             }
             .contextMenu {
-                Button(action: sposta) { Label("Sposta in una cartella", systemImage: "folder") }
-                Button(role: .destructive, action: elimina) { Label("Elimina", systemImage: "trash") }
+                Button(action: sposta) { Label(L("Sposta in una cartella"), systemImage: "folder") }
+                Button(role: .destructive, action: elimina) { Label(L("Elimina"), systemImage: "trash") }
             }
             .rigaPulita()
     }
@@ -558,21 +558,21 @@ struct AzioniStanza: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog("Eliminare \(daEliminare?.nome ?? "")?",
+            .confirmationDialog(L("Eliminare {nome}?", ["nome": daEliminare?.nome ?? ""]),
                                 isPresented: Binding(get: { daEliminare != nil }, set: { if !$0 { daEliminare = nil } }),
                                 titleVisibility: .visible) {
-                Button("Elimina il disegno", role: .destructive) {
+                Button(L("Elimina il disegno"), role: .destructive) {
                     if let s = daEliminare {
                         archivio.elimina(s.id)
                         dopoElimina?()
                     }
                     daEliminare = nil
                 }
-                Button("Annulla", role: .cancel) { daEliminare = nil }
+                Button(L("Annulla"), role: .cancel) { daEliminare = nil }
             } message: {
-                Text("Il disegno e il modello 3D vengono cancellati dal telefono. Poi puoi rifare la misura.")
+                Text(L("Il disegno e il modello 3D vengono cancellati dal telefono. Poi puoi rifare la misura."))
             }
-            .confirmationDialog("Sposta \(daSpostare?.nome ?? "")",
+            .confirmationDialog(L("Sposta {nome}", ["nome": daSpostare?.nome ?? ""]),
                                 isPresented: Binding(get: { daSpostare != nil }, set: { if !$0 { daSpostare = nil } }),
                                 titleVisibility: .visible) {
                 ForEach(archivio.cartelle) { c in
@@ -581,13 +581,13 @@ struct AzioniStanza: ViewModifier {
                         daSpostare = nil
                     }
                 }
-                Button("Senza cartella") {
+                Button(L("Senza cartella")) {
                     if let s = daSpostare { archivio.sposta(s.id, in: nil) }
                     daSpostare = nil
                 }
-                Button("Annulla", role: .cancel) { daSpostare = nil }
+                Button(L("Annulla"), role: .cancel) { daSpostare = nil }
             } message: {
-                Text(archivio.cartelle.isEmpty ? "Non hai ancora cartelle: creane una in I miei disegni." : "Scegli la cartella.")
+                Text(archivio.cartelle.isEmpty ? L("Non hai ancora cartelle: creane una in I miei disegni.") : L("Scegli la cartella."))
             }
     }
 }
@@ -600,20 +600,20 @@ struct EliminaCartella: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog("Eliminare la cartella \(cartella?.nome ?? "")?",
+            .confirmationDialog(L("Eliminare la cartella {nome}?", ["nome": cartella?.nome ?? ""]),
                                 isPresented: Binding(get: { cartella != nil }, set: { if !$0 { cartella = nil } }),
                                 titleVisibility: .visible) {
-                Button("Elimina cartella e disegni", role: .destructive) {
+                Button(L("Elimina cartella e disegni"), role: .destructive) {
                     if let c = cartella { archivio.eliminaCartella(c.id, conDisegni: true); dopo?() }
                     cartella = nil
                 }
-                Button("Elimina solo la cartella") {
+                Button(L("Elimina solo la cartella")) {
                     if let c = cartella { archivio.eliminaCartella(c.id, conDisegni: false); dopo?() }
                     cartella = nil
                 }
-                Button("Annulla", role: .cancel) { cartella = nil }
+                Button(L("Annulla"), role: .cancel) { cartella = nil }
             } message: {
-                Text("Se elimini solo la cartella, i disegni restano in I miei disegni.")
+                Text(L("Se elimini solo la cartella, i disegni restano in I miei disegni."))
             }
     }
 }
@@ -635,7 +635,7 @@ struct CartellaView: View {
         if let c = archivio.cartella(id) {
             contenuto(c)
         } else {
-            Text("Cartella eliminata").font(Stile.carattere(15)).foregroundColor(Stile.grigioTesto)
+            Text(L("Cartella eliminata")).font(Stile.carattere(15)).foregroundColor(Stile.grigioTesto)
         }
     }
 
@@ -648,8 +648,8 @@ struct CartellaView: View {
                         .foregroundColor(Stile.grigioTesto)
                         .rigaPulita()
                 }
-                RigaSezione(icona: "viewfinder", titolo: "Nuova misura qui",
-                            testo: "Il disegno finisce in questa cartella", principale: true)
+                RigaSezione(icona: "viewfinder", titolo: L("Nuova misura qui"),
+                            testo: L("Il disegno finisce in questa cartella"), principale: true)
                     .background(NavigationLink(value: Destinazione.ambienti(RoomCaptureSession.isSupported ? .giro : .aMano, c.id)) {
                         EmptyView()
                     }.opacity(0))
@@ -657,7 +657,7 @@ struct CartellaView: View {
 
                 let dentro = archivio.stanze(in: c.id)
                 if dentro.isEmpty {
-                    Text("La cartella è vuota. Misura un ambiente, oppure sposta qui un disegno da I miei disegni.")
+                    Text(L("La cartella è vuota. Misura un ambiente, oppure sposta qui un disegno da I miei disegni."))
                         .font(Stile.carattere(13))
                         .foregroundColor(Stile.grigioTesto)
                         .rigaPulita()
@@ -679,26 +679,26 @@ struct CartellaView: View {
                         nome = c.nome
                         nota = c.nota
                         rinomina = true
-                    } label: { Label("Rinomina", systemImage: "pencil") }
+                    } label: { Label(L("Rinomina"), systemImage: "pencil") }
                     Button(role: .destructive) { daEliminare = c } label: {
-                        Label("Elimina cartella", systemImage: "trash")
+                        Label(L("Elimina cartella"), systemImage: "trash")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
             }
         }
-        .alert("Rinomina cartella", isPresented: $rinomina) {
-            TextField("Cliente e indirizzo", text: $nome)
-            TextField("Piano o nota (facoltativo)", text: $nota)
-            Button("Salva") {
+        .alert(L("Rinomina cartella"), isPresented: $rinomina) {
+            TextField(L("Cliente e indirizzo"), text: $nome)
+            TextField(L("Piano o nota (facoltativo)"), text: $nota)
+            Button(L("Salva")) {
                 var nuova = c
                 let n = nome.trimmingCharacters(in: .whitespaces)
                 if !n.isEmpty { nuova.nome = n }
                 nuova.nota = nota.trimmingCharacters(in: .whitespaces)
                 archivio.aggiornaCartella(nuova)
             }
-            Button("Annulla", role: .cancel) {}
+            Button(L("Annulla"), role: .cancel) {}
         }
         .modifier(EliminaCartella(cartella: $daEliminare, dopo: { chiudi() }))
         .modifier(AzioniStanza(daEliminare: $stanzaDaEliminare, daSpostare: $stanzaDaSpostare))
@@ -766,7 +766,7 @@ struct DettaglioView: View {
         if let s = archivio.stanza(id) {
             contenuto(s)
         } else {
-            Text("Stanza non trovata").font(Stile.carattere(15)).foregroundColor(Stile.grigioTesto)
+            Text(L("Stanza non trovata")).font(Stile.carattere(15)).foregroundColor(Stile.grigioTesto)
         }
     }
 
@@ -783,14 +783,14 @@ struct DettaglioView: View {
                 Pianta(stanza: s)
                     .frame(height: 300)
                 HStack(spacing: 8) {
-                    Riquadro(titolo: "Superficie", valore: "\(Formato.area(s.area)) m²")
-                    Riquadro(titolo: "Altezza", valore: "\(Formato.metri(s.altezza)) m")
-                    Riquadro(titolo: "Porte", valore: "\(s.porte.count)")
+                    Riquadro(titolo: L("Superficie"), valore: "\(Formato.area(s.area)) m²")
+                    Riquadro(titolo: L("Altezza"), valore: "\(Formato.metri(s.altezza)) m")
+                    Riquadro(titolo: L("Porte"), valore: "\(s.porte.count)")
                 }
                 Button {
                     modificaAperta = true
                 } label: {
-                    Label("Modifica disegno e misure", systemImage: "hand.draw")
+                    Label(L("Modifica disegno e misure"), systemImage: "hand.draw")
                 }
                 .buttonStyle(BottoneGrigio())
                 if let c = s.cartella, let cartella = archivio.cartella(c) {
@@ -799,7 +799,7 @@ struct DettaglioView: View {
                         .foregroundColor(Stile.grigioTesto)
                 }
                 if !s.aperture.isEmpty {
-                    titoloSezione("Porte e finestre")
+                    titoloSezione(L("Porte e finestre"))
                     VStack(spacing: 0) {
                         ForEach(s.aperture) { ap in
                             rigaApertura(ap, s)
@@ -807,25 +807,25 @@ struct DettaglioView: View {
                     }
                 }
                 if !s.elencoImpianti.isEmpty || !s.elencoPilastri.isEmpty {
-                    titoloSezione("Impianti e pilastri")
+                    titoloSezione(L("Impianti e pilastri"))
                     VStack(spacing: 0) {
                         ForEach(s.elencoImpianti) { imp in
                             rigaSemplice(icona: imp.tipo.simbolo, testo: imp.tipo.nome,
-                                         nota: imp.tipo == .luceSoffitto ? "soffitto" : "h \(Formato.cm(imp.quota)) cm")
+                                         nota: imp.tipo == .luceSoffitto ? L("soffitto") : "h \(Formato.cm(imp.quota)) cm")
                         }
                         ForEach(s.elencoPilastri) { p in
-                            rigaSemplice(icona: "square.fill", testo: "Pilastro",
+                            rigaSemplice(icona: "square.fill", testo: L("Pilastro"),
                                          nota: "\(Formato.cm(p.larghezza)) × \(Formato.cm(p.profondita)) cm")
                         }
                     }
                 }
-                titoloSezione("Pareti")
+                titoloSezione(L("Pareti"))
                 VStack(spacing: 0) {
                     ForEach(Array(s.muri.enumerated()), id: \.element.id) { coppia in
                         rigaMuro(coppia.offset, coppia.element)
                     }
                 }
-                Text("Lo spessore del muro si misura sulla spalletta della porta: tocca \"Spessore muro\". Entra nel disegno DXF.")
+                Text(L("Lo spessore del muro si misura sulla spalletta della porta. Entra nel disegno DXF."))
                     .font(Stile.carattere(12))
                     .foregroundColor(Stile.grigioTesto)
                     .lineSpacing(2)
@@ -834,7 +834,7 @@ struct DettaglioView: View {
             .padding(.bottom, 20)
         }
         .safeAreaInset(edge: .bottom) {
-            Button("Esporta PDF, CAD, Excel e 3D") { esportaAperto = true }
+            Button(L("Esporta PDF, CAD, Excel e 3D")) { esportaAperto = true }
                 .buttonStyle(BottoneBlu())
                 .padding(.horizontal, 22)
                 .padding(.top, 10)
@@ -850,33 +850,33 @@ struct DettaglioView: View {
                     Button {
                         nuovoNome = s.nome
                         rinomina = true
-                    } label: { Label("Rinomina", systemImage: "pencil") }
+                    } label: { Label(L("Rinomina"), systemImage: "pencil") }
                     Button { modificaAperta = true } label: {
-                        Label("Modifica disegno e misure", systemImage: "hand.draw")
+                        Label(L("Modifica disegno e misure"), systemImage: "hand.draw")
                     }
-                    Button { daSpostare = s } label: { Label("Sposta in una cartella", systemImage: "folder") }
+                    Button { daSpostare = s } label: { Label(L("Sposta in una cartella"), systemImage: "folder") }
                     Button(role: .destructive) { daEliminare = s } label: {
-                        Label("Elimina il disegno", systemImage: "trash")
+                        Label(L("Elimina il disegno"), systemImage: "trash")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
             }
         }
-        .alert("Nome della stanza", isPresented: $rinomina) {
-            TextField("Nome", text: $nuovoNome)
-            Button("Salva") { cambiaNome(nuovoNome) }
-            Button("Annulla", role: .cancel) {}
+        .alert(L("Nome della stanza"), isPresented: $rinomina) {
+            TextField(L("Nome"), text: $nuovoNome)
+            Button(L("Salva")) { cambiaNome(nuovoNome) }
+            Button(L("Annulla"), role: .cancel) {}
         }
-        .alert("Spessore del muro", isPresented: scriviAperto) {
-            TextField("Centimetri", text: $testoSpessore)
+        .alert(L("Spessore del muro"), isPresented: scriviAperto) {
+            TextField(L("Centimetri"), text: $testoSpessore)
                 .keyboardType(.decimalPad)
-            Button("Salva") { salvaSpessoreScritto() }
-            Button("Annulla", role: .cancel) {}
+            Button(L("Salva")) { salvaSpessoreScritto() }
+            Button(L("Annulla"), role: .cancel) {}
         } message: {
-            Text("Scrivi in centimetri quanto è spesso il muro, misurato sulla spalletta della porta.")
+            Text(L("Scrivi in centimetri quanto è spesso il muro, misurato sulla spalletta della porta."))
         }
-        .alert("Attenzione", isPresented: erroreAperto) {
+        .alert(L("Attenzione"), isPresented: erroreAperto) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errore ?? "")
@@ -916,11 +916,11 @@ struct DettaglioView: View {
                             .font(Stile.carattere(15))
                             .foregroundColor(Stile.navy)
                         if ap.tipo == .finestra {
-                            Text("davanzale \(Formato.cm(ap.davanzale)) cm da terra · tocca per correggere")
+                            Text(L("davanzale {n} cm da terra", ["n": Formato.cm(ap.davanzale)]) + " · " + L("tocca per cambiare"))
                                 .font(Stile.carattere(12))
                                 .foregroundColor(Stile.grigioTesto)
                         } else if ap.tipo == .porta {
-                            Text("\(ap.modoPorta.nome.lowercased())\(ap.modoPorta.haVerso ? (ap.versoPorta == .dentro ? ", verso dentro" : ", verso fuori") : "") · tocca per cambiare")
+                            Text(descrizionePorta(ap))
                                 .font(Stile.carattere(12))
                                 .foregroundColor(Stile.grigioTesto)
                         }
@@ -963,7 +963,7 @@ struct DettaglioView: View {
     private func rigaMuro(_ i: Int, _ m: Muro) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Parete \(i + 1) · \(Formato.metri(m.lunghezza)) m")
+                Text(L("Parete {n}", ["n": i + 1]) + " · \(Formato.metri(m.lunghezza)) m")
                     .font(Stile.carattere(15))
                     .foregroundColor(Stile.navy)
                 Spacer()
@@ -979,23 +979,23 @@ struct DettaglioView: View {
             Button {
                 daMisurare = Scelta(id: m.id)
             } label: {
-                Label("Misura con la fotocamera", systemImage: "camera.viewfinder")
+                Label(L("Misura con la fotocamera"), systemImage: "camera.viewfinder")
             }
             Button {
                 testoSpessore = m.spessore > 0 ? Formato.cm(m.spessore) : ""
                 daScrivere = Scelta(id: m.id)
             } label: {
-                Label("Scrivi a mano", systemImage: "pencil")
+                Label(L("Scrivi a mano"), systemImage: "pencil")
             }
             if m.spessore > 0 {
                 Button(role: .destructive) {
                     imposta(spessore: 0, muro: m.id)
                 } label: {
-                    Label("Togli lo spessore", systemImage: "xmark")
+                    Label(L("Togli lo spessore"), systemImage: "xmark")
                 }
             }
         } label: {
-            Text(m.spessore > 0 ? "muro \(Formato.cm(m.spessore)) cm" : "Spessore muro")
+            Text(m.spessore > 0 ? L("muro {n} cm", ["n": Formato.cm(m.spessore)]) : L("Spessore muro"))
                 .font(Stile.carattere(14, .medio))
                 .foregroundColor(m.spessore > 0 ? Stile.arancio : Stile.blu)
         }
@@ -1051,29 +1051,29 @@ struct StanzaAMano: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Nome", text: $nome)
+                    TextField(L("Nome"), text: $nome)
                 }
                 Section {
-                    campo("Larghezza", $larghezza)
-                    campo("Lunghezza", $lunghezza)
-                    campo("Altezza", $altezza)
+                    campo(L("Larghezza"), $larghezza)
+                    campo(L("Lunghezza"), $lunghezza)
+                    campo(L("Altezza"), $altezza)
                 } header: {
-                    Text("Misure in metri")
+                    Text(L("Misure in metri"))
                 } footer: {
-                    Text("Usa il metro dell'app o un metro laser. Lo spessore dei muri lo aggiungi dopo.")
+                    Text(L("Usa il metro dell'app o un metro laser. Lo spessore dei muri lo aggiungi dopo."))
                 }
             }
-            .navigationTitle("Stanza a mano")
+            .navigationTitle(L("Stanza a mano"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annulla") { chiudi() }
+                    Button(L("Annulla")) { chiudi() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Crea") {
+                    Button(L("Crea")) {
                         if let m = misure {
                             let n = nome.trimmingCharacters(in: .whitespaces)
-                            crea(Stanza(nome: n.isEmpty ? "Stanza" : n,
+                            crea(Stanza(nome: n.isEmpty ? L("Stanza") : n,
                                         muri: Geometria.rettangolo(larghezza: m.0, lunghezza: m.1, altezza: m.2),
                                         aperture: [],
                                         icona: icona))
@@ -1096,4 +1096,13 @@ struct StanzaAMano: View {
                 .frame(width: 110)
         }
     }
+}
+
+/// "battente a destra, verso dentro · tocca per cambiare"
+func descrizionePorta(_ ap: Apertura) -> String {
+    var t = ap.modoPorta.nome.lowercased()
+    if ap.modoPorta.haVerso {
+        t += ", " + (ap.versoPorta == .dentro ? L("verso dentro") : L("verso fuori"))
+    }
+    return t + " · " + L("tocca per cambiare")
 }

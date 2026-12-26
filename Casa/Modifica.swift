@@ -9,20 +9,20 @@ enum ModoModifica: String, CaseIterable, Identifiable {
 
     var nome: String {
         switch self {
-        case .angoli: return "Sposta angoli"
-        case .misure: return "Scrivi misure"
-        case .aperture: return "Porte e finestre"
-        case .pilastri: return "Pilastri"
-        case .impianti: return "Impianti"
+        case .angoli: return L("Sposta angoli")
+        case .misure: return L("Scrivi misure")
+        case .aperture: return L("Porte e finestre")
+        case .pilastri: return L("Pilastri")
+        case .impianti: return L("Impianti")
         }
     }
     var aiuto: String {
         switch self {
-        case .angoli: return "Trascina gli angoli blu dove sono davvero."
-        case .misure: return "Tocca una parete e scrivi la misura giusta. Puoi anche dividerla in due per fare una stanza a L."
-        case .aperture: return "Tocca una porta o una finestra per cambiarla. Tocca un muro per aggiungere una porta."
-        case .pilastri: return "Tocca dove c'è un pilastro per aggiungerlo. Trascinalo per spostarlo."
-        case .impianti: return "Scegli l'impianto qui sotto e tocca il punto sul disegno. Trascinalo per spostarlo."
+        case .angoli: return L("Trascina gli angoli blu dove sono davvero.")
+        case .misure: return L("Tocca una parete e scrivi la misura giusta. Puoi anche dividerla in due per fare una stanza a L.")
+        case .aperture: return L("Tocca una porta o una finestra per cambiarla. Tocca un muro per aggiungere una porta.")
+        case .pilastri: return L("Tocca dove c'è un pilastro per aggiungerlo. Trascinalo per spostarlo.")
+        case .impianti: return L("Scegli l'impianto qui sotto e tocca il punto sul disegno. Trascinalo per spostarlo.")
         }
     }
 }
@@ -97,7 +97,7 @@ struct ModificaView: View {
 
             if modo == .impianti { sceltaImpianto }
             sceltaModo
-            Button("Salva le modifiche") {
+            Button(L("Salva le modifiche")) {
                 salva(bozza)
                 chiudi()
             }
@@ -115,13 +115,13 @@ struct ModificaView: View {
         }
         .sheet(item: $foglioPilastro) { s in foglioPilastroView(s.id) }
         .sheet(item: $foglioImpianto) { s in foglioImpiantoView(s.id) }
-        .confirmationDialog("Uscire senza salvare?", isPresented: $chiediUscita, titleVisibility: .visible) {
-            Button("Esci senza salvare", role: .destructive) { chiudi() }
-            Button("Salva ed esci") {
+        .confirmationDialog(L("Uscire senza salvare?"), isPresented: $chiediUscita, titleVisibility: .visible) {
+            Button(L("Esci senza salvare"), role: .destructive) { chiudi() }
+            Button(L("Salva ed esci")) {
                 salva(bozza)
                 chiudi()
             }
-            Button("Continua a modificare", role: .cancel) {}
+            Button(L("Continua a modificare"), role: .cancel) {}
         }
     }
 
@@ -133,7 +133,7 @@ struct ModificaView: View {
                 if bozza != originale { chiediUscita = true } else { chiudi() }
             }
             Spacer()
-            Text("Modifica \(bozza.nome)")
+            Text(L("Modifica {nome}", ["nome": bozza.nome]))
                 .font(Stile.carattere(17, .forte))
                 .foregroundColor(Stile.navy)
                 .lineLimit(1)
@@ -151,7 +151,7 @@ struct ModificaView: View {
                     .background(Circle().fill(Stile.grigioBottone))
             }
             .disabled(storia.isEmpty)
-            .accessibilityLabel("Annulla l'ultima modifica")
+            .accessibilityLabel(L("Annulla l'ultima modifica"))
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
@@ -433,14 +433,14 @@ struct ModificaView: View {
         if let i = bozza.muri.firstIndex(where: { $0.id == id }) {
             let m = bozza.muri[i]
             FoglioNumeri(
-                titolo: "Parete \(i + 1)",
-                spiegazione: "Scrivi la misura giusta: la parete si allunga o si accorcia dalla parte della freccia, e la parete attaccata la segue.",
+                titolo: L("Parete {n}", ["n": i + 1]),
+                spiegazione: L("Scrivi la misura giusta: la parete si allunga o si accorcia dalla sua fine, e la parete attaccata la segue."),
                 campi: [
-                    CampoNumero(nome: "Lunghezza", unita: "cm", valore: m.lunghezza * 100),
-                    CampoNumero(nome: "Altezza", unita: "cm", valore: m.altezza * 100),
-                    CampoNumero(nome: "Spessore muro", unita: "cm", valore: m.spessore * 100)
+                    CampoNumero(nome: L("Lunghezza"), unita: "cm", valore: m.lunghezza * 100),
+                    CampoNumero(nome: L("Altezza"), unita: "cm", valore: m.altezza * 100),
+                    CampoNumero(nome: L("Spessore muro"), unita: "cm", valore: m.spessore * 100)
                 ],
-                testoElimina: "Elimina parete",
+                testoElimina: L("Elimina parete"),
                 salva: { valori in
                     ricorda()
                     if abs(valori[0] / 100 - m.lunghezza) > 0.004 {
@@ -458,7 +458,7 @@ struct ModificaView: View {
                     bozza.aperture.removeAll { $0.muro == id }
                     scelto = nil
                 },
-                extra: ("Dividi la parete in due (stanze a L)", {
+                extra: (L("Dividi la parete in due (stanze a L)"), {
                     ricorda()
                     Geometria.dividi(&bozza, muro: id)
                     scelto = nil
@@ -472,13 +472,13 @@ struct ModificaView: View {
     private func foglioPilastroView(_ id: UUID) -> some View {
         if let p = bozza.elencoPilastri.first(where: { $0.id == id }) {
             FoglioNumeri(
-                titolo: "Pilastro",
-                spiegazione: "Misure del pilastro viste dall'alto. Per spostarlo, trascinalo sul disegno.",
+                titolo: L("Pilastro"),
+                spiegazione: L("Misure del pilastro viste dall'alto. Per spostarlo, trascinalo sul disegno."),
                 campi: [
-                    CampoNumero(nome: "Larghezza", unita: "cm", valore: p.larghezza * 100),
-                    CampoNumero(nome: "Profondità", unita: "cm", valore: p.profondita * 100)
+                    CampoNumero(nome: L("Larghezza"), unita: "cm", valore: p.larghezza * 100),
+                    CampoNumero(nome: L("Profondità"), unita: "cm", valore: p.profondita * 100)
                 ],
-                testoElimina: "Elimina pilastro",
+                testoElimina: L("Elimina pilastro"),
                 salva: { valori in
                     guard let i = bozza.elencoPilastri.firstIndex(where: { $0.id == id }) else { return }
                     ricorda()
@@ -544,7 +544,7 @@ struct FoglioNumeri: View {
             ForEach(campi.indices, id: \.self) { i in
                 RigaNumero(nome: campi[i].nome, unita: campi[i].unita, testo: $testi[i])
             }
-            Button("Salva") {
+            Button(L("Salva")) {
                 salva(testi.enumerated().map { Formato.numero($0.element) ?? campi[$0.offset].valore })
                 chiudi()
             }
@@ -622,15 +622,15 @@ struct FoglioApertura: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(ap.tipo.nome).font(Stile.carattere(22, .forte)).foregroundColor(Stile.navy)
 
-                Picker("Tipo", selection: $ap.tipo) {
-                    Text("Porta").tag(TipoApertura.porta)
-                    Text("Finestra").tag(TipoApertura.finestra)
-                    Text("Passaggio").tag(TipoApertura.varco)
+                Picker(L("Tipo"), selection: $ap.tipo) {
+                    Text(L("Porta")).tag(TipoApertura.porta)
+                    Text(L("Finestra")).tag(TipoApertura.finestra)
+                    Text(L("Passaggio")).tag(TipoApertura.varco)
                 }
                 .pickerStyle(.segmented)
 
                 if ap.tipo == .porta {
-                    Text("Come si apre").font(Stile.carattere(13, .medio)).foregroundColor(Stile.grigioTesto)
+                    Text(L("Come si apre")).font(Stile.carattere(13, .medio)).foregroundColor(Stile.grigioTesto)
                     LazyVGrid(columns: colonne, spacing: 8) {
                         ForEach(ModoPorta.allCases) { m in
                             Button { ap.modo = m } label: {
@@ -645,9 +645,9 @@ struct FoglioApertura: View {
                         }
                     }
                     if ap.modoPorta.haVerso {
-                        Picker("Verso", selection: Binding(get: { ap.versoPorta }, set: { ap.verso = $0 })) {
-                            Text("Verso dentro").tag(VersoPorta.dentro)
-                            Text("Verso fuori").tag(VersoPorta.fuori)
+                        Picker(L("Verso"), selection: Binding(get: { ap.versoPorta }, set: { ap.verso = $0 })) {
+                            Text(L("Verso dentro")).tag(VersoPorta.dentro)
+                            Text(L("Verso fuori")).tag(VersoPorta.fuori)
                         }
                         .pickerStyle(.segmented)
                     }
@@ -657,14 +657,14 @@ struct FoglioApertura: View {
                         .background(RoundedRectangle(cornerRadius: 14).fill(Stile.grigioSfondo))
                 }
 
-                Text("Misure").font(Stile.carattere(13, .medio)).foregroundColor(Stile.grigioTesto).padding(.top, 4)
-                RigaNumero(nome: "Larghezza", unita: "cm", testo: $larghezza)
-                RigaNumero(nome: "Altezza", unita: "cm", testo: $altezza)
+                Text(L("Misure")).font(Stile.carattere(13, .medio)).foregroundColor(Stile.grigioTesto).padding(.top, 4)
+                RigaNumero(nome: L("Larghezza"), unita: "cm", testo: $larghezza)
+                RigaNumero(nome: L("Altezza"), unita: "cm", testo: $altezza)
                 if ap.tipo == .finestra {
-                    RigaNumero(nome: "Davanzale da terra", unita: "cm", testo: $davanzale)
+                    RigaNumero(nome: L("Davanzale da terra"), unita: "cm", testo: $davanzale)
                 }
 
-                Button("Salva") {
+                Button(L("Salva")) {
                     var nuova = ap
                     if let v = Formato.numero(larghezza), v >= 10 {
                         let w = v / 100
@@ -677,7 +677,7 @@ struct FoglioApertura: View {
                 }
                 .buttonStyle(BottoneBlu())
                 .padding(.top, 6)
-                Button("Elimina \(ap.tipo.nome.lowercased())", role: .destructive) {
+                Button(L(ap.tipo == .porta ? "Elimina porta" : ap.tipo == .finestra ? "Elimina finestra" : "Elimina passaggio"), role: .destructive) {
                     salva(nil)
                     chiudi()
                 }
@@ -736,7 +736,7 @@ struct AnteprimaPorta: View {
                 path.addLine(to: d.schermo(b))
                 ctx.stroke(path, with: .color(Stile.blu), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
             }
-            let dentro = ctx.resolve(Text("dentro la stanza").font(Stile.carattere(10)).foregroundColor(Stile.grigioTesto))
+            let dentro = ctx.resolve(Text(L("dentro la stanza")).font(Stile.carattere(10)).foregroundColor(Stile.grigioTesto))
             ctx.draw(dentro, at: d.schermo(Punto(x: 0, y: -1.0)), anchor: .center)
         }
     }
@@ -774,9 +774,9 @@ struct FoglioImpianto: View {
                         .buttonStyle(.plain)
                     }
                 }
-                RigaNumero(nome: imp.tipo == .luceSoffitto ? "Altezza del soffitto" : "Altezza da terra",
+                RigaNumero(nome: imp.tipo == .luceSoffitto ? L("Altezza del soffitto") : L("Altezza da terra"),
                            unita: "cm", testo: $quota)
-                Button("Salva") {
+                Button(L("Salva")) {
                     var nuovo = imp
                     if let v = Formato.numero(quota), v >= 0 { nuovo.quota = v / 100 }
                     salva(nuovo)
@@ -784,7 +784,7 @@ struct FoglioImpianto: View {
                 }
                 .buttonStyle(BottoneBlu())
                 .padding(.top, 6)
-                Button("Elimina impianto", role: .destructive) {
+                Button(L("Elimina impianto"), role: .destructive) {
                     salva(nil)
                     chiudi()
                 }

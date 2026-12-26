@@ -4,9 +4,9 @@ import SceneKit
 
 /// Metro con la fotocamera: due punti, una misura. Serve per lo spessore del muro sulla spalletta della porta.
 struct MetroView: View {
-    var titolo = "Misura lo spessore del muro"
-    var spiegazione = "Punta il cerchio sul bordo della spalletta, tocca Segna. Poi sull'altro bordo."
-    /// Se c'è, compare il bottone "Usa questa misura" (metri).
+    var titolo = L("Misura lo spessore del muro")
+    var spiegazione = L("Punta il cerchio sul bordo della spalletta, tocca Segna. Poi sull'altro bordo.")
+    /// Se c'è, compare il bottone L("Usa questa misura") (metri).
     var usa: ((Double) -> Void)?
 
     @Environment(\.dismiss) private var chiudi
@@ -51,17 +51,17 @@ struct MetroView: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Stile.navy.opacity(0.78)))
                 }
                 HStack(spacing: 10) {
-                    Button("Ricomincia") { metro.azzera() }
+                    Button(L("Ricomincia")) { metro.azzera() }
                         .buttonStyle(BottoneGrigio())
                         .frame(maxWidth: 140)
                     if let d = metro.distanza, let usa = usa {
-                        Button("Usa \(Formato.cm(Double(d))) cm") {
+                        Button(L("Usa {n} cm", ["n": Formato.cm(Double(d))])) {
                             usa(Double(d))
                             chiudi()
                         }
                         .buttonStyle(BottoneBlu())
                     } else {
-                        Button(metro.punti.isEmpty ? "Segna il primo bordo" : "Segna l'altro bordo") {
+                        Button(metro.punti.isEmpty ? L("Segna il primo bordo") : L("Segna l'altro bordo")) {
                             metro.segna()
                         }
                         .buttonStyle(BottoneBlu())
@@ -107,7 +107,7 @@ final class ControlloMetro: ObservableObject {
         let centro = CGPoint(x: vista.bounds.midX, y: vista.bounds.midY)
         guard let domanda = vista.raycastQuery(from: centro, allowing: .estimatedPlane, alignment: .any),
               let colpo = vista.session.raycast(domanda).first else {
-            avviso = "Non vedo bene la superficie: avvicinati un po' e muovi piano il telefono."
+            avviso = L("Non vedo bene la superficie: avvicinati un po' e muovi piano il telefono.")
             return
         }
         avviso = nil
